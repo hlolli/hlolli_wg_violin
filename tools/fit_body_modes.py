@@ -183,11 +183,20 @@ def check_profiles(
             modes = profile["body"]["modes"]
         except (KeyError, TypeError):
             fail(f"{path} has no body mode array")
-        if not isinstance(modes, list) or len(modes) != 17:
-            fail(f"{path} must contain seventeen body modes")
-        for index, expected in enumerate(expected_modes):
+        if not isinstance(modes, list) or len(modes) != 21:
+            fail(f"{path} must contain twenty-one body modes")
+        mode_indices = {
+            finite_number(mode.get("frequency_hz"),
+                          f"{path}: body.modes[{index}].frequency_hz"): index
+            for index, mode in enumerate(modes)
+        }
+        for expected in expected_modes:
+            frequency = expected["frequency_hz"]
+            if frequency not in mode_indices:
+                fail(f"{path} is missing the measured {frequency:g} Hz mode")
+            index = mode_indices[frequency]
             actual = modes[index]
-            for key in ("frequency_hz", "bandwidth_hz", "gain"):
+            for key in ("bandwidth_hz", "gain"):
                 actual_value = finite_number(actual.get(key), f"{path}: body.modes[{index}].{key}")
                 if actual_value != expected[key]:
                     fail(

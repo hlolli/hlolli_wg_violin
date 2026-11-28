@@ -414,6 +414,11 @@ instr ScheduleTest
     event_i "i", "BlockSizeRenderer", 0, 1
   elseif $TEST_CASE == 12 then
     event_i "i", "ReopenVoice", 0, 0.72
+    if $TEST_ORDER == 0 then
+      event_i "i", "RenderEarly", 0, 0.72, giViolinA, $TEST_SYMPATHETIC
+    else
+      event_i "i", "RenderLate", 0, 0.72, giViolinA, $TEST_SYMPATHETIC
+    endif
     event_i "i", "ProbeOne", 0.395, 0.001, giViolinA, 1, 1
     event_i "i", "ProbeOne", 0.430, 0.001, giViolinA, 1, 2
     event_i "i", "ProbeOne", 0.690, 0.001, giViolinA, 1, 3

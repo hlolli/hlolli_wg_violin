@@ -45,16 +45,25 @@
 #define WG_VIOLIN_BOW_RECOVERY_FAILURES 8U
 #define WG_VIOLIN_BOW_RECOVERY_SAMPLES 64U
 #define WG_VIOLIN_BOW_PRESSURE_PULSE_SECONDS 0.034
-#define WG_VIOLIN_BODY_MODES 17U
+#define WG_VIOLIN_BODY_MODES 21U
 #define WG_VIOLIN_BODY_MODE_430_HZ 2U
-#define WG_VIOLIN_BODY_MODE_1033_HZ 7U
-#define WG_VIOLIN_BODY_MODE_1079_HZ 8U
-#define WG_VIOLIN_BODY_MODE_1097_HZ 9U
-#define WG_VIOLIN_BODY_MODE_1710_HZ 11U
-#define WG_VIOLIN_BODY_MODE_LOW_2KHZ 12U
-#define WG_VIOLIN_BODY_MODE_HIGH_2KHZ 13U
-#define WG_VIOLIN_BODY_MODE_3300_HZ 15U
-#define WG_VIOLIN_BODY_MODE_4010_HZ 16U
+#define WG_VIOLIN_BODY_MODE_OPPOSED_665_HZ 4U
+#define WG_VIOLIN_BODY_MODE_673_HZ 6U
+#define WG_VIOLIN_BODY_MODE_1033_HZ 9U
+#define WG_VIOLIN_BODY_MODE_1079_HZ 10U
+#define WG_VIOLIN_BODY_MODE_1097_HZ 11U
+#define WG_VIOLIN_BODY_MODE_1710_HZ 13U
+#define WG_VIOLIN_BODY_MODE_LOW_2KHZ 14U
+#define WG_VIOLIN_BODY_MODE_HIGH_2KHZ 15U
+#define WG_VIOLIN_BODY_MODE_2320_HZ 16U
+#define WG_VIOLIN_BODY_MODE_OPPOSED_G 17U
+#define WG_VIOLIN_BODY_MODE_OPPOSED_2353_HZ 18U
+#define WG_VIOLIN_BODY_MODE_3300_HZ 19U
+#define WG_VIOLIN_BODY_MODE_4010_HZ 20U
+#define WG_VIOLIN_BODY_OPPOSED_VELOCITY_SHARE 0.83425549
+#define WG_VIOLIN_BODY_OPPOSED_VELOCITY_SPREAD 0.00156244
+#define WG_VIOLIN_BODY_UPPER_VELOCITY_SHARE 0.97317844
+#define WG_VIOLIN_BODY_UPPER_VELOCITY_SPREAD -0.10181232
 #define WG_VIOLIN_BODY_DRIVE_LIMIT 8.0
 #define WG_VIOLIN_BODY_STATE_LIMIT 64.0
 #define WG_VIOLIN_BODY_OUTPUT_LIMIT 4.0
@@ -384,7 +393,7 @@ static const WG_VIOLIN_PROFILE wg_profile_generic_violin = {
     .id = "generic_violin",
     .display_name = "Generic Violin",
     .source_sha256 =
-        "101af9fb15d00553bbf598cd9e4d13c3dfdfe2889c21874f84639df93a7f256f",
+        "355b71f2e4b49059eb137308ea3eec6c7d14622f920916c92c2174ee061e1d41",
     .strings = {
         {0.55, 0.25, 20000.0, 5386.995271806526, 0.25, 1.32},
         {0.42, 0.25, 4200.0, 6056.378022952718, 0.25, 1.35},
@@ -449,7 +458,9 @@ static const WG_VIOLIN_PROFILE wg_profile_generic_violin = {
             {395.0, 25.0, 0.2818, -0.10, {1.0, 1.0, 1.0, 1.0}},
             {430.0, 20.0, 0.3981, 0.08, {2.58, 1.0, 1.0, 1.0}},
             {550.0, 30.0, 0.7079, -0.16, {1.0, 1.0, 1.0, 1.0}},
-            {665.0, 30.0, 1.0000, 0.16, {0.88, 1.0, 1.0, 0.72}},
+            {654.13574792, 12.37891502, 0.79436474, -0.06720431, {1.0, 0.06, 0.06, 0.06}},
+            {665.0, 30.0, 1.0000, 0.16, {0.87569080, 1.0, 1.0, 0.72}},
+            {672.91455679, 6.38381237, 0.75056051, 0.35584675, {1.0, 0.06, 0.06, 0.06}},
             {810.0, 42.0, 0.5200, -0.22, {1.05, 1.0, 0.3, 0.68}},
             {878.0, 16.0, 0.14, -0.22, {1.57, 0.15, 0.15, 0.15}},
             {1033.0, 64.0, 0.335, 0.22, {0.817723, 1.0, 1.0, 1.0}},
@@ -459,7 +470,9 @@ static const WG_VIOLIN_PROFILE wg_profile_generic_violin = {
             {1710.0, 180.0, 0.3100, 0.26, {1.5, 1.0, 1.0, 1.0}},
             {1968.33208694, 14.18034666, 0.16857919, -0.14, {1.0, 0.12, 0.12, 0.12}},
             {1985.26973931, 8.37242926, 0.68557468, 0.20, {1.0, 0.12, 0.12, 0.12}},
-            {2320.0, 318.0, 1.1625, -0.30, {0.93410413, 1.0, 1.0, 1.65}},
+            {2320.0, 318.0, 1.1625, -0.30, {0.93410413, 1.03777299, 1.0, 1.65}},
+            {2344.793436046, 137.389128049, 3.629204905, -0.304346343, {1.355614987245, 0.0, 0.0, 0.0}},
+            {2352.51378973, 26.51879059, 0.70964969, -0.29904347, {1.8, 1.0, 0.0, 0.0}},
             {3300.0, 240.0, 1.08, 0.30, {0.659850, 0.7000000000000001, 0.6541666666666667, 1.15}},
             {4010.0, 760.0, 0.972000, -0.24, {0.23148148148148144, 0.46296296296296288, 0.5, 3.85}},
         },
@@ -532,6 +545,7 @@ typedef struct {
   double *harmonic_period_history;
   double *bow_edge_history;
   double *bridge_send;
+  double *bridge_stop_send;
   double *strange_coupling_send;
   uint32_t bridge_bank_count;
   uint32_t bridge_bank_size;
@@ -867,6 +881,7 @@ typedef struct WG_VIOLIN_STATE_ {
   double *rail_memory;
   double *bridge_memory;
   double *body_input;
+  double *body_stop_input;
   double *sympathetic_control;
   uint64_t sympathetic_control_epoch[WG_VIOLIN_BRIDGE_MAX_BANKS];
   uint32_t bridge_bank_count;
@@ -4355,6 +4370,8 @@ static void wg_violin_prepare_body(WG_VIOLIN_STATE *state)
       mode->target_gain = 0.0;
     }
     if (mode->active && (mode_index == WG_VIOLIN_BODY_MODE_430_HZ ||
+        mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_665_HZ ||
+        mode_index == WG_VIOLIN_BODY_MODE_673_HZ ||
         mode_index == WG_VIOLIN_BODY_MODE_1033_HZ ||
         mode_index == WG_VIOLIN_BODY_MODE_1079_HZ ||
         mode_index == WG_VIOLIN_BODY_MODE_1097_HZ ||
@@ -4362,7 +4379,11 @@ static void wg_violin_prepare_body(WG_VIOLIN_STATE *state)
       const double half_cosine = sqrt(0.5 * (1.0 + mode->cosine));
       double velocity_share =
           mode_index == WG_VIOLIN_BODY_MODE_430_HZ ? 0.54 : 1.0;
-      if (mode_index == WG_VIOLIN_BODY_MODE_1033_HZ) {
+      if (mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_665_HZ) {
+        velocity_share = WG_VIOLIN_BODY_OPPOSED_VELOCITY_SHARE;
+      } else if (mode_index == WG_VIOLIN_BODY_MODE_673_HZ) {
+        velocity_share = WG_VIOLIN_BODY_UPPER_VELOCITY_SHARE;
+      } else if (mode_index == WG_VIOLIN_BODY_MODE_1033_HZ) {
         velocity_share = 0.123;
       } else if (mode_index == WG_VIOLIN_BODY_MODE_1079_HZ) {
         velocity_share = 0.487177;
@@ -4372,6 +4393,10 @@ static void wg_violin_prepare_body(WG_VIOLIN_STATE *state)
         velocity_share = 0.33269335;
       } else if (mode_index == WG_VIOLIN_BODY_MODE_HIGH_2KHZ) {
         velocity_share = 0.84371271;
+      } else if (mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_G) {
+        velocity_share = 0.934434762;
+      } else if (mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_2353_HZ) {
+        velocity_share = 0.97310469;
       } else if (mode_index == WG_VIOLIN_BODY_MODE_3300_HZ) {
         velocity_share = 0.88;
       } else if (mode_index == WG_VIOLIN_BODY_MODE_4010_HZ) {
@@ -4383,8 +4408,11 @@ static void wg_violin_prepare_body(WG_VIOLIN_STATE *state)
       mode->radiated_imaginary = 1.0 - velocity_share -
           velocity_share * half_cosine *
               (1.0 - mode->radius * mode->cosine) / mode->sine;
-      /* The lower mode moves air in opposite polarity. */
-      if (mode_index == WG_VIOLIN_BODY_MODE_LOW_2KHZ) {
+      /* These modes radiate with opposite polarity relative to their drive. */
+      if (mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_665_HZ ||
+          mode_index == WG_VIOLIN_BODY_MODE_LOW_2KHZ ||
+          mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_G ||
+          mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_2353_HZ) {
         mode->radiated_real = -mode->radiated_real;
         mode->radiated_imaginary = -mode->radiated_imaginary;
       }
@@ -4424,6 +4452,8 @@ static void wg_violin_body_current_output(const WG_VIOLIN_STATE *state,
     const WG_VIOLIN_BODY_MODE_STATE *mode = &state->body_modes[mode_index];
     const double radiated =
         mode->active && (mode_index == WG_VIOLIN_BODY_MODE_430_HZ ||
+            mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_665_HZ ||
+            mode_index == WG_VIOLIN_BODY_MODE_673_HZ ||
             mode_index == WG_VIOLIN_BODY_MODE_1033_HZ ||
             mode_index == WG_VIOLIN_BODY_MODE_1079_HZ ||
             mode_index == WG_VIOLIN_BODY_MODE_1097_HZ ||
@@ -4432,8 +4462,21 @@ static void wg_violin_body_current_output(const WG_VIOLIN_STATE *state,
                 mode->radiated_imaginary * mode->imaginary
             : mode->imaginary;
     const double output = 2.0 * mode->gain * radiated;
-    sum_left += mode->left_gain * output;
-    sum_right += mode->right_gain * output;
+    double side_output = 0.0;
+    /* Remove signed displacement to get the change in the projection. */
+    if (mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_665_HZ) {
+      side_output = 2.0 * mode->gain *
+          (WG_VIOLIN_BODY_OPPOSED_VELOCITY_SPREAD /
+           WG_VIOLIN_BODY_OPPOSED_VELOCITY_SHARE) *
+          (radiated + mode->imaginary);
+    } else if (mode_index == WG_VIOLIN_BODY_MODE_673_HZ) {
+      side_output = 2.0 * mode->gain *
+          (WG_VIOLIN_BODY_UPPER_VELOCITY_SPREAD /
+           WG_VIOLIN_BODY_UPPER_VELOCITY_SHARE) *
+          (radiated - mode->imaginary);
+    }
+    sum_left += mode->left_gain * (output - side_output);
+    sum_right += mode->right_gain * (output + side_output);
   }
   *left = wet_level * sum_left;
   *right = wet_level * sum_right;
@@ -4479,6 +4522,7 @@ static int32_t wg_violin_body_state_is_finite(
 
 static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
                                 const double input[WG_VIOLIN_STRINGS],
+                                double g_stop_position,
                                 double *left, double *right,
                                 int32_t count_output)
 {
@@ -4499,6 +4543,38 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
     }
     aggregate += 0.25 * input[string_index];
   }
+  double g_broad_input = input[0];
+  double g_opposing_input = 0.0;
+  double g_wide_input = 0.0;
+  double g_taper_force = 0.0;
+  double g_wide_centre_force = 0.0;
+  double g_shallow_force = 0.0;
+  if (g_stop_position > 0.0) {
+    const double stopped = wg_violin_smooth_step(g_stop_position / 0.08);
+    const double opposing_share =
+        wg_violin_smooth_step((g_stop_position - 0.26) / 0.06);
+    const double wide_share = opposing_share *
+        (1.0 - wg_violin_smooth_step((g_stop_position - 0.36) / 0.045));
+    const double middle_stop =
+        wg_violin_smooth_step((g_stop_position - 0.17) / 0.15) *
+        (1.0 - wg_violin_smooth_step((g_stop_position - 0.45) / 0.19));
+    const double taper = opposing_share - wide_share;
+    g_taper_force = input[0] * wide_share * taper;
+    g_wide_centre_force = input[0] *
+        wg_violin_smooth_step((g_stop_position - 0.30) / 0.02) *
+        (1.0 - wg_violin_smooth_step((g_stop_position - 0.35) / 0.015));
+    g_shallow_force = input[0] * opposing_share * (1.0 - opposing_share);
+    /* Return drive to the broad mode as the wider opposing mode fades. */
+    const double taper_relief = 0.238551834805 * taper;
+    const double middle_cut = 0.12 + (0.101 - 0.12) * opposing_share -
+        (0.178545924 + taper_relief) * wide_share;
+    const double drive = 1.0 - (1.0 - 0.72 / 0.93410413) * stopped -
+        (middle_cut / 0.93410413) * middle_stop;
+    g_broad_input *= drive;
+    g_opposing_input = (input[0] - g_broad_input) * opposing_share;
+    g_wide_input = g_opposing_input * wide_share;
+    g_opposing_input -= g_wide_input * (1.0 - 6.81e-07 / 1.8);
+  }
   aggregate = wg_violin_clamp(
       aggregate, -WG_VIOLIN_BODY_DRIVE_LIMIT, WG_VIOLIN_BODY_DRIVE_LIMIT);
   state->body_last_drive = aggregate;
@@ -4510,7 +4586,35 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
   for (mode_index = 0U; mode_index < WG_VIOLIN_BODY_MODES; mode_index++) {
     WG_VIOLIN_BODY_MODE_STATE *mode = &state->body_modes[mode_index];
     const double drive_gain = 1.0 - mode->radius;
-    double drive = 0.0;
+    double g_input = input[0];
+    double g_quadrature = 0.0;
+    if (mode_index == WG_VIOLIN_BODY_MODE_2320_HZ) {
+      g_input = g_broad_input
+          + 0.0365280234226 * g_wide_centre_force
+          - 0.174203731404 * g_shallow_force;
+      g_quadrature = -0.757605993055 * g_taper_force
+          - 0.0161203477224 * g_wide_centre_force
+          - 0.0685768387331 * g_shallow_force;
+    } else if (mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_2353_HZ) {
+      g_input = g_opposing_input
+          - 0.0417770980654 * g_wide_centre_force;
+    } else if (mode_index == WG_VIOLIN_BODY_MODE_OPPOSED_G) {
+      g_input = g_wide_input
+          + 0.0288601496467 * g_wide_centre_force
+          - 0.114759533141 * g_shallow_force;
+      g_quadrature = -0.258804437678 * g_taper_force
+          - 0.00611516634737 * g_wide_centre_force
+          - 0.0349035064344 * g_shallow_force;
+    } else if (mode_index == WG_VIOLIN_BODY_MODE_1710_HZ) {
+      g_quadrature = -0.409555757063 * g_taper_force;
+    } else if (mode_index == WG_VIOLIN_BODY_MODE_3300_HZ) {
+      g_input += 0.187799808603 * g_taper_force;
+      g_quadrature = -0.109980796241 * g_taper_force;
+    } else if (mode_index == WG_VIOLIN_BODY_MODE_4010_HZ) {
+      g_input += 0.631168211802 * g_taper_force;
+      g_quadrature = -0.12483341343 * g_taper_force;
+    }
+    double drive = 0.25 * g_input * mode->source_gain[0];
     double old_real;
     double old_imaginary;
 
@@ -4521,7 +4625,7 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
       mode->imaginary = 0.0;
       continue;
     }
-    for (string_index = 0U; string_index < WG_VIOLIN_STRINGS;
+    for (string_index = 1U; string_index < WG_VIOLIN_STRINGS;
          string_index++) {
       drive += 0.25 * input[string_index] *
           mode->source_gain[string_index];
@@ -4533,8 +4637,12 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
     mode->real = mode->radius *
             (mode->cosine * old_real - mode->sine * old_imaginary) +
         drive_gain * drive;
+    /* The second drive component shifts the phase of the G contribution. */
     mode->imaginary = mode->radius *
-        (mode->sine * old_real + mode->cosine * old_imaginary);
+        (mode->sine * old_real + mode->cosine * old_imaginary) +
+        drive_gain * wg_violin_clamp(
+            0.25 * g_quadrature * mode->source_gain[0],
+            -WG_VIOLIN_BODY_DRIVE_LIMIT, WG_VIOLIN_BODY_DRIVE_LIMIT);
     if (!isfinite(mode->real) || !isfinite(mode->imaginary)) {
       wg_violin_clear_body_live(state, 1);
       *left = 0.0;
@@ -4690,6 +4798,10 @@ static void wg_violin_prepare_bridge_send(
     memset(string->bridge_send + offset, 0, (size_t)ksmps * sizeof(double));
     memset(string->strange_coupling_send + offset, 0,
            (size_t)ksmps * sizeof(double));
+    if (string->bridge_stop_send != NULL) {
+      memset(string->bridge_stop_send + offset, 0,
+             (size_t)ksmps * sizeof(double));
+    }
     string->bridge_send_epoch[bank] = epoch + 1U;
   }
 }
@@ -4703,6 +4815,10 @@ static void wg_violin_write_bridge_send(
   const double finite_force = isfinite(force) ? force : 0.0;
 
   string->bridge_send[index] = finite_force;
+  if (string->bridge_stop_send != NULL) {
+    /* Store the finger position from the same sample as the bridge force. */
+    string->bridge_stop_send[index] = string->finger_position;
+  }
   string->strange_coupling_send[index] = wg_violin_clamp(
       string->strange_coupling_mix, 0.0, 1.0);
   string->bridge_send_samples = wg_violin_add_samples(
@@ -5433,8 +5549,13 @@ static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string)
         (1.0 - wg_violin_smooth_step((string->bow_contact - 0.80) / 0.15));
     const double unload = partial * wg_violin_smooth_step(
         (requested_force / solver_limit - 0.50) / 0.25);
+    const double pressure_boost = string->string_index == 1U &&
+        string->finger_target_position <= WG_VIOLIN_FINGER_STOP_EPSILON
+        ? 0.4 + (2.6 - 0.4) * wg_violin_smooth_step(
+            (fabs(string->bow_speed) - 0.19) / 0.14)
+        : 2.6;
     const double raised = fmax(requested_force,
-        fmin(requested_force * (1.0 + 2.6 * mix),
+        fmin(requested_force * (1.0 + pressure_boost * mix),
              0.92 * string->bow_max_force));
     const double relaxed = requested_force * (1.0 - 0.65 * mix);
     string->bow_requested_force = raised + unload * (relaxed - raised);
@@ -6806,8 +6927,8 @@ static WG_VIOLIN_STATE *wg_violin_allocate_state(
   if (!wg_violin_checked_size_multiply(
           ksmps, state->bridge_bank_count, &history_samples) ||
       !wg_violin_checked_size_multiply(
-          ksmps, (2U * WG_VIOLIN_STRINGS + 1U) *
-              state->bridge_bank_count + WG_VIOLIN_STRINGS, &bridge_values) ||
+          ksmps, (2U * WG_VIOLIN_STRINGS + 2U) *
+              state->bridge_bank_count + WG_VIOLIN_STRINGS + 1U, &bridge_values) ||
       !wg_violin_checked_size_multiply(
           bridge_values, sizeof(double), &allocation_bytes)) {
     csound->Free(csound, state->rail_memory);
@@ -6823,8 +6944,11 @@ static WG_VIOLIN_STATE *wg_violin_allocate_state(
   }
   state->body_input = state->bridge_memory +
       history_samples * 2U * WG_VIOLIN_STRINGS;
-  state->sympathetic_control = state->body_input +
+  state->body_stop_input = state->body_input +
       (size_t)ksmps * WG_VIOLIN_STRINGS;
+  state->sympathetic_control = state->body_stop_input + ksmps;
+  state->strings[0].bridge_stop_send =
+      state->sympathetic_control + history_samples;
   state->handle = handle;
   state->profile = profile;
   state->ksmps = ksmps;
@@ -7982,25 +8106,29 @@ static double wg_violin_collect_bridge_input(
 {
   const uint64_t source_epoch = epoch > 0U ? epoch - 1U : 0U;
   const int32_t source_valid = epoch > 0U;
+  const uint32_t bank = (uint32_t)(source_epoch % state->bridge_bank_count);
+  const size_t source_offset = (size_t)bank * state->ksmps + offset;
+  const size_t bytes = (size_t)(limit - offset) * sizeof(double);
   double activity = 0.0;
   uint32_t string_index;
 
+  memset(state->body_stop_input + offset, 0, bytes);
   csound->LockMutex(state->state_lock);
   for (string_index = 0U; string_index < WG_VIOLIN_STRINGS;
        string_index++) {
     WG_VIOLIN_STRING_STATE *string = &state->strings[string_index];
     double *input = state->body_input +
         (size_t)string_index * state->ksmps;
-    const uint32_t bank = (uint32_t)(source_epoch % state->bridge_bank_count);
 
-    memset(input + offset, 0,
-           (size_t)(limit - offset) * sizeof(double));
+    memset(input + offset, 0, bytes);
     csound->LockMutex(string->lock);
     activity = fmax(activity, string->trigger);
     if (source_valid && string->bridge_send_epoch[bank] == source_epoch + 1U) {
-      memcpy(input + offset,
-             string->bridge_send + (size_t)bank * state->ksmps + offset,
-             (size_t)(limit - offset) * sizeof(double));
+      memcpy(input + offset, string->bridge_send + source_offset, bytes);
+      if (string->bridge_stop_send != NULL) {
+        memcpy(state->body_stop_input + offset,
+               string->bridge_stop_send + source_offset, bytes);
+      }
     }
     csound->UnlockMutex(string->lock);
   }
@@ -8111,7 +8239,8 @@ static int32_t wg_violin_resonance_perf(
       input[string_index] = p->violin->body_input[
           (size_t)string_index * ksmps + sample];
     }
-    wg_violin_body_tick(p->violin, input, &left, &right, 1);
+    wg_violin_body_tick(
+        p->violin, input, p->violin->body_stop_input[sample], &left, &right, 1);
     p->out_left[sample] = (MYFLT)left;
     p->out_right[sample] = (MYFLT)right;
   }

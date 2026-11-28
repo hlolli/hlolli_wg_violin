@@ -173,6 +173,24 @@ instr Fault
   printf_i "WG_FAULT %d %.17g\n", 1, p7, iOk
 endin
 
+instr SlowOpenD
+  kTime timeinsts
+  kLoad limit kTime / 0.24, 0, 1
+  kLoad = kLoad * kLoad * (3 - 2 * kLoad)
+  kForce = 0.60 * (0.80 + 0.20 * kLoad)
+  kMove limit kTime / 0.80, 0, 1
+  kMove = kMove * kMove * (3 - 2 * kMove)
+  kSpeed = 0.32 * (0.41 + 0.59 * kMove)
+  iPitch = cpsmidinn(62)
+  aLeft, aRight hlolli_wg_violin \
+      1, iPitch, kForce, kSpeed, 0.17, 0, 0, 0, 0, 0, 2, p4
+  outs aLeft, aRight
+endin
+
+instr SlowOpenDResonance
+  aLeft, aRight hlolli_wg_violin_resonance p4, 0, 0.48, 0
+endin
+
 instr KeepAlive
   aSilence init 0
   outs aSilence, aSilence
@@ -299,6 +317,9 @@ instr ScheduleTest
   elseif $TEST_CASE == 11 then
     event_i "i", "Voice", 0, 0.24, \
         giViolin, 4, 659.25511382574, 1, 0.55, 0.61, 0.11
+  elseif $TEST_CASE == 12 then
+    event_i "i", "SlowOpenD", 0.08, 1.32, giViolin
+    event_i "i", "SlowOpenDResonance", 0, 1.40, giViolin
   endif
 endin
 

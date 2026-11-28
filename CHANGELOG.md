@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- Refine the G-string body drive to soften D4's eighth harmonic and
+  restore D♯4's twelfth.
+- Refine the stopped G-string body drive from C♯4 through D♯4.
+- Retune stopped G-string body drive around D4 and D♯4.
+- Adjust G-string body drive phase as the wider opposing mode fades.
+- Restore broad body drive as the wider stopped G-string mode fades.
+- Rebalance the opposing body modes for stopped G-string notes.
+- Add a wider opposing body mode for stopped G-string notes.
+- Bring in the opposing G-string body drive as the finger shortens the string.
+- Share the opposing 2.35 kHz body mode with stopped G strings.
+- Let the open G string drive the 2.32 kHz body mode more than stopped notes.
+- Reduce G-string drive of the broad body mode near 2.32 kHz.
+- Soften the bow pressure pulse on slow open-D strokes.
+- Add an opposing D-driven body mode near 2.35 kHz.
+- Refine the third-harmonic level and movement in the stereo body output.
+- Balance the third-harmonic peak timing in the left and right body outputs.
+- Refine the third-harmonic level and peak timing through vibrato.
+- Deepen the third-harmonic cut in the body modes near 665 Hz.
+- Rebalance the body modes near 665 Hz to soften the third harmonic
+  across small tuning changes.
+- Retune the body response near 660 Hz for steadier third-harmonic
+  movement through vibrato.
+- Refine the lower side of the body response near 660 Hz.
+- Rebalance the two body modes near 660 Hz to soften the third harmonic
+  on stopped G-string notes.
+- Add an opposing body mode near 660 Hz to soften the third harmonic on
+  stopped G-string notes.
 - Retune the body modes near 2 kHz to restore upper harmonic movement through vibrato.
 - Rebalance body radiation near 2 kHz to soften the eighth harmonic on stopped G-string notes.
 - Retune the body mode near 2 kHz to strengthen the ninth harmonic across small tuning changes.

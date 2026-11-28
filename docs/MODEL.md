@@ -11,7 +11,7 @@ force into a hidden per-string lane. The force tap reads the bridge after
 one-way travel from the bow. The bow reads the round-trip reflection.
 
 The resonance opcode reads the four lanes from the prior Csound block. It
-drives seventeen body modes and returns wet stereo sound. A separate force
+drives twenty-one body modes and returns wet stereo sound. A separate force
 history carries string-to-string feedback across 128 samples or one engine
 block, whichever is longer. Both paths work in either opcode order.
 
@@ -77,8 +77,8 @@ slip speed at the start of contact or at bow reversal.
 When ordinary arco or détaché settles into regular extra slips, a 34 ms
 pressure pulse helps the string return to one slip per cycle. The pulse eases
 in and out over 12 ms. During firm partial contact it can ease pressure if
-the bow is close to the solver's force limit. It leaves the travelling waves
-in place.
+the bow is close to the solver's force limit. On the open D string, the pulse
+adds less force at slow bow speeds. It leaves the travelling waves in place.
 A slow, settled stroke on a stopped G or D string can use more pressure when
 the finger end reflects less than the bridge. The added pressure tapers out
 as the bow moves faster and stays below the normal force limit.
@@ -118,16 +118,30 @@ The score still has to send note frequencies in the same tuning.
 
 ## Body
 
-The body is a one-way bridge-force to radiation model. It has seventeen complex
-modes from 265 Hz to 4.01 kHz. Fourteen modes use separate input gains for each
+The body is a one-way bridge-force to radiation model. It has twenty-one complex
+modes from 265 Hz to 4.01 kHz. Eighteen modes use separate input gains for each
 string. The G string drives the 430 Hz, 810 Hz, 878 Hz, both modes near 1.1 kHz,
-and the modes at 1.71 kHz and near 2 kHz more. It drives the 665 Hz and
-1.033 kHz modes less.
+and the modes at 1.71 kHz and near 2 kHz more. It drives the 1.033 kHz mode
+less. The G string drives two narrow modes around the 665 Hz mode.
+The lower narrow mode radiates in the opposite polarity.
+The G string drives the broad 2.32 kHz mode less when a finger shortens it.
+The renderer reads the G-string finger position from the same block as the
+bridge force. The D string drives an opposing narrow mode near 2.35 kHz.
+As the finger shortens the G string, this mode takes more of the drive
+from the broad mode. A wider opposing mode near 2.35 kHz shares that drive
+across middle stops on the G string. The broad mode regains some drive
+as the wider mode fades on shorter speaking lengths. During that fade,
+both modes also receive a phase-shifted part of the G-string drive.
+The balance and phase of the drive around 2.35 kHz change as the finger
+moves into and through this range. As the wider mode fades, the G-string
+drive also changes phase at 1.71 kHz and changes level and phase at 3.3
+and 4.01 kHz.
 The E string drives the 665 Hz and 810 Hz modes less and the 3.3 kHz and
-4.01 kHz modes more. Fixed left and right gains give a stable stereo view.
-The 430 Hz, 1.033 kHz, 3.3 kHz, and 4.01 kHz modes, and the pairs near
-1.1 kHz and 2 kHz, blend sine output with a velocity projection. The
-lower of the two modes near 2 kHz radiates in opposite polarity. The
+4.01 kHz modes more. The two narrow modes near 665 Hz use different
+proportions of displacement and velocity for each channel.
+The modes at 430 Hz, 1.033 kHz, 3.3 kHz, and 4.01 kHz and the pairs near
+665 Hz, 1.1 kHz, 2 kHz, and 2.35 kHz blend sine output with a velocity
+projection. The lower mode near 2 kHz radiates in opposite polarity. The
 1.71 kHz and 2.32 kHz modes use the velocity term alone, which has
 zero response to steady force.
 Mode phase, smoothed gain, and decay live on the handle.

@@ -826,14 +826,23 @@ def check_reopen_pitch(
 def check_owned_reopen(
     failures: List[str], csound: Path, module: Path, csd: Path,
 ) -> None:
-    for variant, label, open_tag in (
-            (0, "owned string release", 3),
-            (1, "owned string reattack", 2)):
-        result = run_case(
-            failures, label, csound, module, csd,
-            {"TEST_CASE": 12, "TEST_VARIANT": variant, "TEST_END": 0.73},
-            wave_tags=(1, open_tag))
-        check_reopen_pitch(failures, label, result[0], 1, open_tag)
+    with tempfile.TemporaryDirectory(prefix="hlolli-sympathetic-reopen-") as folder:
+        for variant, label, open_tag in (
+                (0, "owned string release", 3),
+                (1, "owned string reattack", 2)):
+            audio = []
+            for order in (0, 1):
+                result = run_case(
+                    failures, label, csound, module, csd,
+                    {"TEST_CASE": 12, "TEST_VARIANT": variant, "TEST_END": 0.73,
+                     "TEST_ORDER": order, "TEST_SYMPATHETIC": 0.6},
+                    wave_tags=(1, open_tag),
+                    output=Path(folder) / f"reopen-{variant}-{order}.wav")
+                check_reopen_pitch(failures, label, result[0], 1, open_tag)
+                audio.append(result[4])
+            if (audio[0] is not None and audio[1] is not None and
+                    audio[0][0] != audio[1][0]):
+                failures.append(f"{label} changed PCM with renderer order")
 
 
 def check_faults(

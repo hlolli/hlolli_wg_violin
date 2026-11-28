@@ -169,7 +169,7 @@ endin
 
 instr ScheduleModes
   iMode = 1
-  while iMode <= 17 do
+  while iMode <= 21 do
     event_i "i", "ModeProbe", 0, 0.001, p4, iMode, p5
     iMode += 1
   od

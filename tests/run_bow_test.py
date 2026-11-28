@@ -380,6 +380,34 @@ def check_octave_recovery(
             "(odd power {:.6g}, even power {:.6g})".format(label, odd, even))
 
 
+def check_slow_open_d_attack(
+    failures: List[str], csound: Path, module: Path, csd: Path,
+) -> None:
+    label = "slow open D attack"
+    with tempfile.TemporaryDirectory() as directory:
+        result = render(
+            failures, label, csound, module, csd,
+            {"TEST_CASE": 12, "TEST_END": 1.40}, Path(directory) / "open-d.wav")
+    if result is None:
+        return
+    samples, _ = result
+    steady = rms(samples[round(1.10 * SAMPLE_RATE):round(1.30 * SAMPLE_RATE)])
+    if steady < 1.0e-4:
+        failures.append(f"{label} did not sustain")
+        return
+
+    # A pressure spike disrupts adjacent periods after the note is already audible.
+    period = round(SAMPLE_RATE / 293.664767917408)
+    half_period = period // 2
+    peak = max(
+        rms([samples[i] - samples[i - period] for i in range(start, start + period)])
+        for start in range(
+            round(0.12 * SAMPLE_RATE), round(0.72 * SAMPLE_RATE), half_period)
+    )
+    if peak > 0.48 * steady:
+        failures.append(f"{label} had a cycle jump of {peak / steady:.3f}")
+
+
 def harmonic_centroid(powers: Sequence[float], fundamental: float) -> float:
     total = sum(powers)
     if total <= 0.0:
@@ -940,6 +968,8 @@ def main() -> int:
         check_recovery(
             failures, arguments.csound, arguments.module, arguments.csd)
         check_octave_recovery(
+            failures, arguments.csound, arguments.module, arguments.csd)
+        check_slow_open_d_attack(
             failures, arguments.csound, arguments.module, arguments.csd)
         check_handoff(
             failures, arguments.csound, arguments.module, arguments.csd)
