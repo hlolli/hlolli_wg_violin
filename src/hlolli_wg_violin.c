@@ -49,6 +49,7 @@
 #define WG_VIOLIN_BODY_MODE_430_HZ 2U
 #define WG_VIOLIN_BODY_MODE_OPPOSED_665_HZ 4U
 #define WG_VIOLIN_BODY_MODE_673_HZ 6U
+#define WG_VIOLIN_BODY_MODE_878_HZ 8U
 #define WG_VIOLIN_BODY_MODE_1033_HZ 9U
 #define WG_VIOLIN_BODY_MODE_1079_HZ 10U
 #define WG_VIOLIN_BODY_MODE_1097_HZ 11U
@@ -393,7 +394,7 @@ static const WG_VIOLIN_PROFILE wg_profile_generic_violin = {
     .id = "generic_violin",
     .display_name = "Generic Violin",
     .source_sha256 =
-        "355b71f2e4b49059eb137308ea3eec6c7d14622f920916c92c2174ee061e1d41",
+        "29efbe4b492283acd249a5bb38d1ab17207a1ae0c8e28ac5ff36fd57513711df",
     .strings = {
         {0.55, 0.25, 20000.0, 5386.995271806526, 0.25, 1.32},
         {0.42, 0.25, 4200.0, 6056.378022952718, 0.25, 1.35},
@@ -461,8 +462,8 @@ static const WG_VIOLIN_PROFILE wg_profile_generic_violin = {
             {654.13574792, 12.37891502, 0.79436474, -0.06720431, {1.0, 0.06, 0.06, 0.06}},
             {665.0, 30.0, 1.0000, 0.16, {0.87569080, 1.0, 1.0, 0.72}},
             {672.91455679, 6.38381237, 0.75056051, 0.35584675, {1.0, 0.06, 0.06, 0.06}},
-            {810.0, 42.0, 0.5200, -0.22, {1.05, 1.0, 0.3, 0.68}},
-            {878.0, 16.0, 0.14, -0.22, {1.57, 0.15, 0.15, 0.15}},
+            {810.0, 42.0, 0.5200, -0.22, {1.05, 1.0, 0.01140861427421544, 0.68}},
+            {878.0, 16.0, 0.14, -0.22, {1.57, 0.15, 0.39233470261405284, 0.15}},
             {1033.0, 64.0, 0.335, 0.22, {0.817723, 1.0, 1.0, 1.0}},
             {1078.658949, 27.420699, 0.177452, 0.18, {1.0, 0.06, 0.06, 0.06}},
             {1096.887273, 4.915355, 0.051527, -0.12, {1.0, 0.06, 0.06, 0.06}},
@@ -546,6 +547,8 @@ typedef struct {
   double *bow_edge_history;
   double *bridge_send;
   double *bridge_stop_send;
+  double *body_stop_input;
+  double *bridge_bow_load_send;
   double *strange_coupling_send;
   uint32_t bridge_bank_count;
   uint32_t bridge_bank_size;
@@ -881,7 +884,7 @@ typedef struct WG_VIOLIN_STATE_ {
   double *rail_memory;
   double *bridge_memory;
   double *body_input;
-  double *body_stop_input;
+  double *body_e_bow_load_input;
   double *sympathetic_control;
   uint64_t sympathetic_control_epoch[WG_VIOLIN_BRIDGE_MAX_BANKS];
   uint32_t bridge_bank_count;
@@ -4523,6 +4526,9 @@ static int32_t wg_violin_body_state_is_finite(
 static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
                                 const double input[WG_VIOLIN_STRINGS],
                                 double g_stop_position,
+                                double a_stop_position,
+                                double e_stop_position,
+                                double e_bow_load,
                                 double *left, double *right,
                                 int32_t count_output)
 {
@@ -4549,6 +4555,32 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
   double g_taper_force = 0.0;
   double g_wide_centre_force = 0.0;
   double g_shallow_force = 0.0;
+  const double a_open_force = input[2] *
+      (1.0 - wg_violin_smooth_step((a_stop_position - 0.010) / 0.039));
+  const double a_shallow_force = input[2] *
+      (1.0 - wg_violin_smooth_step((a_stop_position - 0.100) / 0.050));
+  const double e_open_force = input[3] *
+      (1.0 - wg_violin_smooth_step(e_stop_position / 0.04));
+  double e_broad_force = (2.05 / 1.65 - 1.0) * e_open_force;
+  double e_upper_force = (0.83 / 1.15 - 1.0) * e_open_force;
+  double e_middle_force = 0.0;
+  double e_light_load_force = 0.0;
+  if (e_open_force != 0.0 && e_bow_load > 0.12) {
+    const double bowed_force = e_open_force *
+        wg_violin_smooth_step((e_bow_load - 0.12) / 0.18);
+    const double middle_load =
+        wg_violin_smooth_step((e_bow_load - 0.44) / 0.046);
+    const double firm_load =
+        wg_violin_smooth_step((e_bow_load - 0.66) / 0.14);
+    e_middle_force = bowed_force * middle_load * (1.0 - firm_load);
+    e_light_load_force = e_open_force *
+        wg_violin_smooth_step((e_bow_load - 0.43) / 0.04) *
+        (1.0 - wg_violin_smooth_step((e_bow_load - 0.49) / 0.095));
+    e_broad_force += (-0.01 + 0.10372094709654 * middle_load -
+        0.14372094709654 * firm_load) * bowed_force / 1.65;
+    e_upper_force += (0.278 - 1.1068309367026 * middle_load +
+        0.8288309367026 * firm_load) * bowed_force / 1.15;
+  }
   if (g_stop_position > 0.0) {
     const double stopped = wg_violin_smooth_step(g_stop_position / 0.08);
     const double opposing_share =
@@ -4587,8 +4619,14 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
     WG_VIOLIN_BODY_MODE_STATE *mode = &state->body_modes[mode_index];
     const double drive_gain = 1.0 - mode->radius;
     double g_input = input[0];
+    double e_input = input[3];
     double g_quadrature = 0.0;
+    double e_quadrature = 0.0;
+    double a_drive = 0.0;
+    double a_quadrature_drive = 0.0;
     if (mode_index == WG_VIOLIN_BODY_MODE_2320_HZ) {
+      e_input += e_broad_force;
+      e_quadrature = -0.028821567570673 * e_middle_force;
       g_input = g_broad_input
           + 0.0365280234226 * g_wide_centre_force
           - 0.174203731404 * g_shallow_force;
@@ -4605,13 +4643,27 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
       g_quadrature = -0.258804437678 * g_taper_force
           - 0.00611516634737 * g_wide_centre_force
           - 0.0349035064344 * g_shallow_force;
+    } else if (mode_index == WG_VIOLIN_BODY_MODE_878_HZ) {
+      a_quadrature_drive = 1.05 * input[2] +
+          0.05446970059700484 * a_open_force;
+    } else if (mode_index == WG_VIOLIN_BODY_MODE_1033_HZ) {
+      a_drive = 0.3235324517230324 * a_open_force +
+          0.15603114410070895 * (a_shallow_force - a_open_force);
+      a_quadrature_drive = 0.3729213859391388 * a_open_force;
     } else if (mode_index == WG_VIOLIN_BODY_MODE_1710_HZ) {
       g_quadrature = -0.409555757063 * g_taper_force;
+      e_input -= 0.7 * e_middle_force;
+      e_quadrature = -0.13846324184899 * e_middle_force;
     } else if (mode_index == WG_VIOLIN_BODY_MODE_3300_HZ) {
       g_input += 0.187799808603 * g_taper_force;
+      e_input += e_upper_force;
+      e_quadrature = -0.19080353211594 * e_middle_force;
       g_quadrature = -0.109980796241 * g_taper_force;
     } else if (mode_index == WG_VIOLIN_BODY_MODE_4010_HZ) {
       g_input += 0.631168211802 * g_taper_force;
+      e_input += 0.091991034761794 * e_middle_force;
+      e_input -= 0.065933920549157 * e_light_load_force;
+      e_quadrature = 0.0089708547268332 * e_middle_force;
       g_quadrature = -0.12483341343 * g_taper_force;
     }
     double drive = 0.25 * g_input * mode->source_gain[0];
@@ -4625,11 +4677,12 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
       mode->imaginary = 0.0;
       continue;
     }
-    for (string_index = 1U; string_index < WG_VIOLIN_STRINGS;
-         string_index++) {
+    for (string_index = 1U; string_index < 3U; string_index++) {
       drive += 0.25 * input[string_index] *
           mode->source_gain[string_index];
     }
+    drive += 0.25 * e_input * mode->source_gain[3];
+    drive += 0.25 * a_drive;
     drive = wg_violin_clamp(
         drive, -WG_VIOLIN_BODY_DRIVE_LIMIT, WG_VIOLIN_BODY_DRIVE_LIMIT);
     old_real = mode->real;
@@ -4637,11 +4690,12 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
     mode->real = mode->radius *
             (mode->cosine * old_real - mode->sine * old_imaginary) +
         drive_gain * drive;
-    /* The second drive component shifts the phase of the G contribution. */
+    /* The second drive component shifts the phase of the string drive. */
     mode->imaginary = mode->radius *
         (mode->sine * old_real + mode->cosine * old_imaginary) +
         drive_gain * wg_violin_clamp(
-            0.25 * g_quadrature * mode->source_gain[0],
+            0.25 * (g_quadrature * mode->source_gain[0] +
+                    e_quadrature * mode->source_gain[3] + a_quadrature_drive),
             -WG_VIOLIN_BODY_DRIVE_LIMIT, WG_VIOLIN_BODY_DRIVE_LIMIT);
     if (!isfinite(mode->real) || !isfinite(mode->imaginary)) {
       wg_violin_clear_body_live(state, 1);
@@ -4802,13 +4856,17 @@ static void wg_violin_prepare_bridge_send(
       memset(string->bridge_stop_send + offset, 0,
              (size_t)ksmps * sizeof(double));
     }
+    if (string->bridge_bow_load_send != NULL) {
+      memset(string->bridge_bow_load_send + offset, 0,
+             (size_t)ksmps * sizeof(double));
+    }
     string->bridge_send_epoch[bank] = epoch + 1U;
   }
 }
 
 static void wg_violin_write_bridge_send(
     WG_VIOLIN_STRING_STATE *string, uint64_t epoch, uint32_t sample,
-    double force)
+    double force, double bow_load)
 {
   const size_t index = (size_t)(epoch % string->bridge_bank_count) *
       string->bridge_bank_size + sample;
@@ -4818,6 +4876,9 @@ static void wg_violin_write_bridge_send(
   if (string->bridge_stop_send != NULL) {
     /* Store the finger position from the same sample as the bridge force. */
     string->bridge_stop_send[index] = string->finger_position;
+  }
+  if (string->bridge_bow_load_send != NULL) {
+    string->bridge_bow_load_send[index] = bow_load;
   }
   string->strange_coupling_send[index] = wg_violin_clamp(
       string->strange_coupling_mix, 0.0, 1.0);
@@ -6924,11 +6985,15 @@ static WG_VIOLIN_STATE *wg_violin_allocate_state(
   state->coupling_delay_remainder = ksmps >= WG_VIOLIN_COUPLING_DELAY
       ? 0U : WG_VIOLIN_COUPLING_DELAY % ksmps;
   state->bridge_bank_count = state->coupling_delay_blocks + 2U;
+  static const uint32_t stop_strings[] = {0U, 2U, 3U};
+  const size_t stop_count = sizeof(stop_strings) / sizeof(stop_strings[0]);
+  const size_t body_aux_count = stop_count + 1U;
   if (!wg_violin_checked_size_multiply(
           ksmps, state->bridge_bank_count, &history_samples) ||
       !wg_violin_checked_size_multiply(
-          ksmps, (2U * WG_VIOLIN_STRINGS + 2U) *
-              state->bridge_bank_count + WG_VIOLIN_STRINGS + 1U, &bridge_values) ||
+          ksmps, (2U * WG_VIOLIN_STRINGS + body_aux_count + 1U) *
+              state->bridge_bank_count + WG_VIOLIN_STRINGS + body_aux_count,
+          &bridge_values) ||
       !wg_violin_checked_size_multiply(
           bridge_values, sizeof(double), &allocation_bytes)) {
     csound->Free(csound, state->rail_memory);
@@ -6944,11 +7009,16 @@ static WG_VIOLIN_STATE *wg_violin_allocate_state(
   }
   state->body_input = state->bridge_memory +
       history_samples * 2U * WG_VIOLIN_STRINGS;
-  state->body_stop_input = state->body_input +
-      (size_t)ksmps * WG_VIOLIN_STRINGS;
-  state->sympathetic_control = state->body_stop_input + ksmps;
-  state->strings[0].bridge_stop_send =
-      state->sympathetic_control + history_samples;
+  double *stop_input = state->body_input + (size_t)ksmps * WG_VIOLIN_STRINGS;
+  state->body_e_bow_load_input = stop_input + stop_count * ksmps;
+  state->sympathetic_control = state->body_e_bow_load_input + ksmps;
+  double *stop_send = state->sympathetic_control + history_samples;
+  for (size_t stop_index = 0U; stop_index < stop_count; stop_index++) {
+    WG_VIOLIN_STRING_STATE *string = &state->strings[stop_strings[stop_index]];
+    string->body_stop_input = stop_input + stop_index * ksmps;
+    string->bridge_stop_send = stop_send + stop_index * history_samples;
+  }
+  state->strings[3].bridge_bow_load_send = stop_send + stop_count * history_samples;
   state->handle = handle;
   state->profile = profile;
   state->ksmps = ksmps;
@@ -7850,8 +7920,11 @@ static int32_t wg_violin_voice_perf(
     /* The bridge tap is force divided by 2 Z0 at this lossy boundary. */
     const double bridge_force =
         2.0 * string->characteristic_impedance * wave;
+    const double bow_load = string->bridge_bow_load_send != NULL &&
+        string->articulation <= WG_VIOLIN_ARTICULATION_TREMOLO
+        ? string->force * string->bow_contact : 0.0;
     wg_violin_write_bridge_send(
-        string, epoch, sample, bridge_force);
+        string, epoch, sample, bridge_force, bow_load);
     p->out_left[sample] =
         (MYFLT)(WG_VIOLIN_DRY_GAIN * left_gain * wave);
     p->out_right[sample] =
@@ -8070,7 +8143,7 @@ static void wg_violin_advance_unowned_open_strings(
           2.0 * string->characteristic_impedance * wave;
 
       wg_violin_write_bridge_send(
-          string, epoch, sample, bridge_force);
+          string, epoch, sample, bridge_force, 0.0);
       string->passive_open_level = fmax(
           fabs(wave), string->passive_open_level * level_decay);
       string->passive_open_energy = fmin(
@@ -8112,7 +8185,7 @@ static double wg_violin_collect_bridge_input(
   double activity = 0.0;
   uint32_t string_index;
 
-  memset(state->body_stop_input + offset, 0, bytes);
+  memset(state->body_e_bow_load_input + offset, 0, bytes);
   csound->LockMutex(state->state_lock);
   for (string_index = 0U; string_index < WG_VIOLIN_STRINGS;
        string_index++) {
@@ -8121,13 +8194,20 @@ static double wg_violin_collect_bridge_input(
         (size_t)string_index * state->ksmps;
 
     memset(input + offset, 0, bytes);
+    if (string->body_stop_input != NULL) {
+      memset(string->body_stop_input + offset, 0, bytes);
+    }
     csound->LockMutex(string->lock);
     activity = fmax(activity, string->trigger);
     if (source_valid && string->bridge_send_epoch[bank] == source_epoch + 1U) {
       memcpy(input + offset, string->bridge_send + source_offset, bytes);
       if (string->bridge_stop_send != NULL) {
-        memcpy(state->body_stop_input + offset,
+        memcpy(string->body_stop_input + offset,
                string->bridge_stop_send + source_offset, bytes);
+      }
+      if (string->bridge_bow_load_send != NULL) {
+        memcpy(state->body_e_bow_load_input + offset,
+               string->bridge_bow_load_send + source_offset, bytes);
       }
     }
     csound->UnlockMutex(string->lock);
@@ -8240,7 +8320,10 @@ static int32_t wg_violin_resonance_perf(
           (size_t)string_index * ksmps + sample];
     }
     wg_violin_body_tick(
-        p->violin, input, p->violin->body_stop_input[sample], &left, &right, 1);
+        p->violin, input, p->violin->strings[0].body_stop_input[sample],
+        p->violin->strings[2].body_stop_input[sample],
+        p->violin->strings[3].body_stop_input[sample],
+        p->violin->body_e_bow_load_input[sample], &left, &right, 1);
     p->out_left[sample] = (MYFLT)left;
     p->out_right[sample] = (MYFLT)right;
   }
@@ -9661,7 +9744,7 @@ static int32_t wg_violin_test_bridge_impulse_init(
   string = &state->strings[(uint32_t)requested_string - 1U];
   csound->LockMutex(string->lock);
   wg_violin_prepare_bridge_send(string, epoch, state->ksmps);
-  wg_violin_write_bridge_send(string, epoch, sample, amplitude);
+  wg_violin_write_bridge_send(string, epoch, sample, amplitude, 0.0);
   csound->UnlockMutex(string->lock);
   csound->UnlockMutex(state->state_lock);
   *p->result = FL(1.0);

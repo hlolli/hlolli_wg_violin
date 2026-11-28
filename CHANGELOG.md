@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Fade the extra open A body drive sooner on shallow stops.
+- Strengthen the open A second harmonic and steady the body response on stopped notes.
+- Strengthen the open A second harmonic while steadying it through vibrato.
+- Strengthen the open A second harmonic and steady it when the violin tunes lower.
+- Bring out the open A second harmonic through the 878 Hz body mode.
+- Soften the open E fifth harmonic and the start of vibrato at medium bow load.
+- Lower the open E fifth harmonic and restore its sixth at medium bow load.
+- Soften the open E attack and ease its fifth harmonic at medium bow load.
+- Shape the open E-string body drive with bow load.
+- Rebalance the open E string's drive of the 2.32 and 3.3 kHz body modes.
 - Refine the G-string body drive to soften D4's eighth harmonic and
   restore D♯4's twelfth.
 - Refine the stopped G-string body drive from C♯4 through D♯4.

@@ -122,11 +122,14 @@ The body is a one-way bridge-force to radiation model. It has twenty-one complex
 modes from 265 Hz to 4.01 kHz. Eighteen modes use separate input gains for each
 string. The G string drives the 430 Hz, 810 Hz, 878 Hz, both modes near 1.1 kHz,
 and the modes at 1.71 kHz and near 2 kHz more. It drives the 1.033 kHz mode
-less. The G string drives two narrow modes around the 665 Hz mode.
+less. The A string drives the 810 Hz mode less. It adds phase-shifted drive
+to the 878 Hz mode near its open second harmonic. Part of that phase shift
+and the phase-shifted drive at 1.033 kHz fade near the nut as the finger
+shortens the string. Part of the 1.033 kHz drive lasts into shallow stops. The G string drives two narrow modes around 665 Hz.
 The lower narrow mode radiates in the opposite polarity.
 The G string drives the broad 2.32 kHz mode less when a finger shortens it.
-The renderer reads the G-string finger position from the same block as the
-bridge force. The D string drives an opposing narrow mode near 2.35 kHz.
+The renderer reads the G-, A-, and E-string finger positions from the same block
+as the bridge force. The D string drives an opposing narrow mode near 2.35 kHz.
 As the finger shortens the G string, this mode takes more of the drive
 from the broad mode. A wider opposing mode near 2.35 kHz shares that drive
 across middle stops on the G string. The broad mode regains some drive
@@ -137,8 +140,14 @@ moves into and through this range. As the wider mode fades, the G-string
 drive also changes phase at 1.71 kHz and changes level and phase at 3.3
 and 4.01 kHz.
 The E string drives the 665 Hz and 810 Hz modes less and the 3.3 kHz and
-4.01 kHz modes more. The two narrow modes near 665 Hz use different
-proportions of displacement and velocity for each channel.
+4.01 kHz modes more. The open E string drives the 2.32 kHz mode harder
+and the 3.3 kHz mode less. Bow load shapes this balance. The renderer
+reads the load from the same block as the bridge force, and the change
+fades as the finger shortens the string. The 4.01 kHz drive eases as the
+bow takes load on the open E, then grows at medium load. Under medium load,
+phase shifts in the E-string drive change how the body modes combine as
+the pitch moves through vibrato. The two narrow modes near 665 Hz use
+different proportions of displacement and velocity for each channel.
 The modes at 430 Hz, 1.033 kHz, 3.3 kHz, and 4.01 kHz and the pairs near
 665 Hz, 1.1 kHz, 2 kHz, and 2.35 kHz blend sine output with a velocity
 projection. The lower mode near 2 kHz radiates in opposite polarity. The

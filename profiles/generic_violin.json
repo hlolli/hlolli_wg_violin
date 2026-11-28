@@ -214,9 +214,9 @@
       { "frequency_hz": 672.91455679, "bandwidth_hz": 6.38381237, "gain": 0.75056051, "pan": 0.35584675, "source_gains": [1.0, 0.06, 0.06, 0.06] },
       {
         "frequency_hz": 810.0, "bandwidth_hz": 42.0, "gain": 0.5200, "pan": -0.22,
-        "source_gains": [1.05, 1.0, 0.3, 0.68]
+        "source_gains": [1.05, 1.0, 0.01140861427421544, 0.68]
       },
-      { "frequency_hz": 878.0, "bandwidth_hz": 16.0, "gain": 0.14, "pan": -0.22, "source_gains": [1.57, 0.15, 0.15, 0.15] },
+      { "frequency_hz": 878.0, "bandwidth_hz": 16.0, "gain": 0.14, "pan": -0.22, "source_gains": [1.57, 0.15, 0.39233470261405284, 0.15] },
       { "frequency_hz": 1033.0, "bandwidth_hz": 64.0, "gain": 0.335, "pan": 0.22, "source_gains": [0.817723, 1.0, 1.0, 1.0] },
       { "frequency_hz": 1078.658949, "bandwidth_hz": 27.420699, "gain": 0.177452, "pan": 0.18, "source_gains": [1.0, 0.06, 0.06, 0.06] },
       { "frequency_hz": 1096.887273, "bandwidth_hz": 4.915355, "gain": 0.051527, "pan": -0.12, "source_gains": [1.0, 0.06, 0.06, 0.06] },
