@@ -191,6 +191,18 @@ instr SlowOpenDResonance
   aLeft, aRight hlolli_wg_violin_resonance p4, 0, 0.48, 0
 endin
 
+instr QuietStoppedE
+  iDynamic = (35 / 127) ^ 1.55
+  iForce = 0.12 + 0.72 * iDynamic
+  iSpeed = -(0.28 + 0.56 * iDynamic)
+  kTime timeinsts
+  kFrequency = kTime < 0.08 ? cpsmidinn(76) : cpsmidinn(80)
+  kTrigger = kTime > 0.08 && kTime < 0.22 ? 0.36 + 0.64 * iDynamic : 0
+  aLeft, aRight hlolli_wg_violin \
+      kTrigger, kFrequency, iForce, iSpeed, 0.12, 0, 0, 1, 0, 0, 4, p4
+  outs aLeft, aRight
+endin
+
 instr KeepAlive
   aSilence init 0
   outs aSilence, aSilence
@@ -320,6 +332,8 @@ instr ScheduleTest
   elseif $TEST_CASE == 12 then
     event_i "i", "SlowOpenD", 0.08, 1.32, giViolin
     event_i "i", "SlowOpenDResonance", 0, 1.40, giViolin
+  elseif $TEST_CASE == 13 then
+    event_i "i", "QuietStoppedE", 0, 0.30, giViolin
   endif
 endin
 

@@ -50,6 +50,7 @@
 #define WG_VIOLIN_BODY_MODE_OPPOSED_665_HZ 4U
 #define WG_VIOLIN_BODY_MODE_673_HZ 6U
 #define WG_VIOLIN_BODY_MODE_878_HZ 8U
+#define WG_VIOLIN_BODY_OPEN_E_DECAY_SECONDS 0.125
 #define WG_VIOLIN_BODY_MODE_1033_HZ 9U
 #define WG_VIOLIN_BODY_MODE_1079_HZ 10U
 #define WG_VIOLIN_BODY_MODE_1097_HZ 11U
@@ -812,6 +813,7 @@ typedef struct {
   int32_t gesture_active;
   int32_t gesture_initialized;
   int32_t gesture_bow_change_active;
+  int32_t gesture_reuses_contact;
   int32_t gesture_command_direction;
   int32_t passive_open_active;
   int32_t passive_open_from_stopped;
@@ -898,6 +900,7 @@ typedef struct WG_VIOLIN_STATE_ {
   double sympathetic;
   double mute;
   double body_gain_smoothing;
+  double body_e_open_memory;
   double body_wet_level;
   double body_wet_level_target;
   double body_last_drive;
@@ -2375,6 +2378,7 @@ static void wg_violin_reset_gesture_live(WG_VIOLIN_STRING_STATE *string)
   string->gesture_active = 0;
   string->gesture_initialized = 0;
   string->gesture_bow_change_active = 0;
+  string->gesture_reuses_contact = 0;
   string->gesture_command_direction = 0;
 }
 
@@ -3262,6 +3266,11 @@ static void wg_violin_start_gesture(
   string->gesture_phase = 0.0;
   string->gesture_bow_change_active = 0;
   string->gesture_bow_change_mix = 1.0;
+  string->gesture_reuses_contact =
+      string->release_wave_start != UINT64_MAX &&
+      (double)(string->wave_samples - string->release_wave_start) <
+          0.008 * sample_rate &&
+      string->bow_speed * string->gesture_speed_target > 0.0;
   if (string->gesture_articulation == WG_VIOLIN_ARTICULATION_TREMOLO) {
     string->gesture_tremolo_phase = 0.25;
   }
@@ -3310,6 +3319,7 @@ static void wg_violin_prepare_gesture(
     string->gesture_stroke_age = 0U;
     string->gesture_phase = 0.0;
     string->gesture_bow_change_active = 0;
+    string->gesture_reuses_contact = 0;
     if (articulation == WG_VIOLIN_ARTICULATION_TREMOLO) {
       string->gesture_tremolo_phase = 0.25;
     }
@@ -3525,6 +3535,18 @@ static void wg_violin_gesture_tick(
         gesture->detache.speed_attack * attack +
         gesture->detache.speed_settle * settle);
     contact = gate * contact_attack;
+    if (string->gesture_reuses_contact && contact_attack < 1.0 &&
+        string->string_index == 3U && string->harmonic == 0U &&
+        string->strange == 0.0 && raw_force < 0.36 &&
+        string->finger_target_position < 0.33) {
+      const double shortening = wg_violin_smooth_step(
+          (string->finger_target_position - string->finger_position - 0.005) /
+              0.027) * (1.0 - wg_violin_smooth_step(
+                  (string->finger_target_position - 0.298) / 0.032));
+      const double retained = fmin(
+          gate, string->bow_contact * (1.0 + 0.7 * shortening));
+      contact = fmax(contact, retained * shortening);
+    }
     phase = wg_violin_clamp(
         (double)string->gesture_age / stroke, 0.0, 1.0);
   } else if (mode == WG_VIOLIN_ARTICULATION_MARTELE) {
@@ -4433,6 +4455,7 @@ static void wg_violin_clear_body_live(WG_VIOLIN_STATE *state,
     state->body_modes[mode_index].imaginary = 0.0;
   }
   state->body_last_drive = 0.0;
+  state->body_e_open_memory = 0.0;
   state->body_last_left = 0.0;
   state->body_last_right = 0.0;
   state->body_limit_streak = 0U;
@@ -4492,6 +4515,7 @@ static int32_t wg_violin_body_state_is_finite(
 
   if (!isfinite(state->body_wet_level) ||
       !isfinite(state->body_wet_level_target) ||
+      !isfinite(state->body_e_open_memory) ||
       !isfinite(state->body_last_drive) ||
       !isfinite(state->body_last_left) ||
       !isfinite(state->body_last_right)) {
@@ -4559,6 +4583,13 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
       (1.0 - wg_violin_smooth_step((a_stop_position - 0.010) / 0.039));
   const double a_shallow_force = input[2] *
       (1.0 - wg_violin_smooth_step((a_stop_position - 0.100) / 0.050));
+  const int32_t e_resting_open =
+      e_stop_position <= 0.035 && e_bow_load < 0.025;
+  const double open_memory_step = e_resting_open
+      ? 1.0 / (0.045 * state->sample_rate)
+      : -1.0 / (WG_VIOLIN_BODY_OPEN_E_DECAY_SECONDS * state->sample_rate);
+  state->body_e_open_memory = wg_violin_clamp(
+      state->body_e_open_memory + open_memory_step, 0.0, 1.0);
   const double e_open_force = input[3] *
       (1.0 - wg_violin_smooth_step(e_stop_position / 0.04));
   double e_broad_force = (2.05 / 1.65 - 1.0) * e_open_force;
@@ -4646,6 +4677,13 @@ static void wg_violin_body_tick(WG_VIOLIN_STATE *state,
     } else if (mode_index == WG_VIOLIN_BODY_MODE_878_HZ) {
       a_quadrature_drive = 1.05 * input[2] +
           0.05446970059700484 * a_open_force;
+      const double e_stop_share =
+          wg_violin_smooth_step((e_stop_position - 0.231) / 0.015) *
+          (1.0 - wg_violin_smooth_step((e_stop_position - 0.258) / 0.020));
+      const double light_load = 1.0 - wg_violin_smooth_step(
+          (e_bow_load - 0.13) / 0.13);
+      e_quadrature = -(5.4 + 15.0 * state->body_e_open_memory * light_load) *
+          e_stop_share * e_input;
     } else if (mode_index == WG_VIOLIN_BODY_MODE_1033_HZ) {
       a_drive = 0.3235324517230324 * a_open_force +
           0.15603114410070895 * (a_shallow_force - a_open_force);
@@ -4779,6 +4817,8 @@ static void wg_violin_body_fast_forward(WG_VIOLIN_STATE *state,
   state->body_wet_level = state->body_wet_level_target +
       (state->body_wet_level - state->body_wet_level_target) *
           smoothing_decay;
+  state->body_e_open_memory = fmax(0.0, state->body_e_open_memory -
+      (double)samples / (WG_VIOLIN_BODY_OPEN_E_DECAY_SECONDS * state->sample_rate));
   for (mode_index = 0U; mode_index < WG_VIOLIN_BODY_MODES; mode_index++) {
     WG_VIOLIN_BODY_MODE_STATE *mode = &state->body_modes[mode_index];
     const double magnitude = mode->active ?
@@ -5591,6 +5631,24 @@ static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string)
     const double loss = fmax(0.0, string->nut_pole - string->bridge_pole);
     const double boost = 10 * loss * stopped * speed_window * settled;
     requested = fmax(requested, fmin(0.92 * maximum, requested * (1.0 + boost)));
+  }
+  if (string->string_index == 3U && string->harmonic == 0U &&
+      string->strange == 0.0 && string->release_gate_positive &&
+      string->articulation == WG_VIOLIN_ARTICULATION_DETACHE &&
+      string->gesture_force_target < 0.36) {
+    const double age = string->bow_pressure_contact_age;
+    const double stop = string->finger_target_position;
+    const double shallow_stop = wg_violin_smooth_step(stop / 0.10) *
+        (1.0 - wg_violin_smooth_step((stop - 0.298) / 0.032));
+    const double light = 1.0 - wg_violin_smooth_step(
+        (string->gesture_force_target - 0.22) / 0.14);
+    const double near_bridge = 1.0 - wg_violin_smooth_step(
+        (beta - 0.125) / 0.07);
+    const double attack = wg_violin_smooth_step(age / 0.002) *
+        (1.0 - wg_violin_smooth_step((age - 0.041) / 0.012));
+    const double boost = 1.1 * shallow_stop * light * near_bridge * attack;
+    requested = fmax(requested, fmin(0.92 * maximum,
+        requested * (1.0 + boost)));
   }
   string->bow_min_force = minimum * string->bow_contact;
   string->bow_max_force = maximum * string->bow_contact;

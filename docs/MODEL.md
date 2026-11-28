@@ -67,6 +67,10 @@ string. Faster strokes also reduce it.
 The rosin memory uses an implicit step during slip so it can relax toward
 its target without stepping past it.
 Light détaché strokes build bow contact more slowly as force drops.
+Light détaché strokes near the bridge on shallow E-string stops briefly
+take more bow pressure to start stick–slip motion.
+When the finger shortens the string during a quick reattack in the same
+bow direction, the stroke picks up from the contact left at the lift.
 Slow arco strokes on the open A string also build contact more gradually.
 On the open E string, the contact rise slows for light, slow arco strokes.
 During an arco or détaché bow change, the contact dip follows the reversal
@@ -140,7 +144,10 @@ moves into and through this range. As the wider mode fades, the G-string
 drive also changes phase at 1.71 kHz and changes level and phase at 3.3
 and 4.01 kHz.
 The E string drives the 665 Hz and 810 Hz modes less and the 3.3 kHz and
-4.01 kHz modes more. The open E string drives the 2.32 kHz mode harder
+4.01 kHz modes more. On shallow stops around a quarter of its length,
+the E string also adds phase-shifted drive at 878 Hz. With light bow load,
+the extra drive after an open-string rest fades over 125 ms. The open E
+string drives the 2.32 kHz mode harder
 and the 3.3 kHz mode less. Bow load shapes this balance. The renderer
 reads the load from the same block as the bridge force, and the change
 fades as the finger shortens the string. The 4.01 kHz drive eases as the

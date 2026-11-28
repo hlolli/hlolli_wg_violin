@@ -408,6 +408,27 @@ def check_slow_open_d_attack(
         failures.append(f"{label} had a cycle jump of {peak / steady:.3f}")
 
 
+def check_quiet_stopped_e_attack(
+    failures: List[str], csound: Path, module: Path, csd: Path,
+) -> None:
+    label = "quiet stopped E attack"
+    with tempfile.TemporaryDirectory() as directory:
+        rendered = render(
+            failures, label, csound, module, csd,
+            {"TEST_CASE": 13, "TEST_END": 0.30}, Path(directory) / "stopped-e.wav")
+    if rendered is None:
+        return
+    sounding = rendered[0][round(0.13 * SAMPLE_RATE):round(0.20 * SAMPLE_RATE)]
+    target = 830.6093951598903
+    measured, periodicity = period_metrics(sounding, target)
+    level = rms(sounding)
+    cents = 1200 * math.log2(measured / target)
+    if level < 0.001 or periodicity < 0.70 or abs(cents) > 18.0:
+        failures.append(
+            f"{label} lost its pitch ({level:.6f} RMS, "
+            f"periodicity {periodicity:.3f}, {cents:.1f} cents)")
+
+
 def harmonic_centroid(powers: Sequence[float], fundamental: float) -> float:
     total = sum(powers)
     if total <= 0.0:
@@ -970,6 +991,8 @@ def main() -> int:
         check_octave_recovery(
             failures, arguments.csound, arguments.module, arguments.csd)
         check_slow_open_d_attack(
+            failures, arguments.csound, arguments.module, arguments.csd)
+        check_quiet_stopped_e_attack(
             failures, arguments.csound, arguments.module, arguments.csd)
         check_handoff(
             failures, arguments.csound, arguments.module, arguments.csd)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Bring out the A5 fundamental after the E string rests open.
+- Strengthen the A5 fundamental through the stopped E string’s drive at 878 Hz.
+- Keep more bow contact on quick rising détaché reattacks on the E string.
+- Help quiet détaché strokes start sounding on the stopped E string.
 - Fade the extra open A body drive sooner on shallow stops.
 - Strengthen the open A second harmonic and steady the body response on stopped notes.
 - Strengthen the open A second harmonic while steadying it through vibrato.
