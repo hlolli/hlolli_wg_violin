@@ -82,6 +82,10 @@ When other strings are driving the bridge, a firm arco or détaché stroke
 near the bridge takes less pressure on the open E string after a short lift.
 The cap eases out by 55 ms of contact so the returning bow can settle into
 one slip per cycle. The cap gives way near the solver's force limit.
+Fast, firm returns near the bridge on open A and E also ease pressure during
+the first 66 ms of contact. The same attack shape takes more pressure off a
+shallow stop on the E string. After a shorter lift, a firm return on that
+stop starts with still less pressure. The limit rises with bow speed.
 When ordinary arco or détaché settles into regular extra slips, a 34 ms
 pressure pulse helps the string return to one slip per cycle. The pulse eases
 in and out over 12 ms. During firm partial contact it can ease pressure if
@@ -93,7 +97,15 @@ waves in place. On D, A, and E the pulse can also raise partial contact
 toward 0.50. The support fades as the bow lifts.
 If recovery repeats within 100 ms and the string is slipping about halfway
 through each cycle, the bow adds pressure around the early slip. That gives
-the travelling wave time to return for one slip per cycle.
+the travelling wave time to return for one slip per cycle. On a shallow E
+stop with a fast, firm stroke near the bridge, the repeat pulse eases the
+load when other strings drive the bridge. Its force limit stays at or above
+the estimated minimum for steady bowing.
+On a shallow G-string stop under partial bow contact, slips about a third
+of a cycle apart move this pressure rise earlier. The bow can do that on
+the first recovery pulse.
+On light strokes with the G string stopped closer to the nut, recovery
+adds less pressure during the first 250 ms of contact.
 A slow, settled stroke on a stopped G or D string can use more pressure when
 the finger end reflects less than the bridge. The added pressure tapers out
 as the bow moves faster and stays below the normal force limit.

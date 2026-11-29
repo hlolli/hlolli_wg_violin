@@ -41,18 +41,18 @@ def verify_opening_pair(score: Path) -> None:
 
 
 def short_window(
-    score: Path, performance: Path, end_bar: int = 2,
+    score: Path, performance: Path, end_bar: int = 2, start_bar: int = 1,
 ) -> tuple[str, tuple[float, float], tuple[float, float], tuple[float, float]]:
     bars, strokes = playback.parse_score(score)
     tempo = playback.parse_tempo(performance)
-    start = playback.active_stroke(strokes, bars[1]).start
+    start = playback.active_stroke(strokes, bars[start_bar]).start
     end = bars[end_bar]
-    text = playback.render_performance(score, tempo, start, bars[1])
+    text = playback.render_performance(score, tempo, start, bars[start_bar])
     lines = []
     for line in text.splitlines():
         fields = line.split()
         if line.startswith('i "BachAudible"'):
-            fields[3] = playback.format_number(end - bars[1])
+            fields[3] = playback.format_number(end - start)
             line = " ".join(fields)
         elif line.startswith('i "'):
             if float(fields[2]) >= end - start - 1.0e-10:
@@ -120,9 +120,11 @@ def check_controls(log: str, start: float, end: float) -> None:
             raise ValueError(f"the dotted short changes its commanded {control}")
 
 
-def check_chord_rolls(options: argparse.Namespace, root: Path) -> None:
+def render_strings(options: argparse.Namespace, root: Path,
+                   start_bar: int, end_bar: int) -> bytes:
     include = root / "roll.inc"
-    text, _, _, _ = short_window(options.score, options.performance, end_bar=8)
+    text, _, _, _ = short_window(options.score, options.performance,
+                                end_bar=end_bar, start_bar=start_bar)
     include.write_text(text, encoding="utf-8")
     csd = root / "roll.csd"
     trace_score(options.csd.resolve(), csd, separate_strings=True)
@@ -133,19 +135,85 @@ def check_chord_rolls(options: argparse.Namespace, root: Path) -> None:
         if (stream.getnchannels(), stream.getsampwidth(),
                 stream.getframerate()) != (4, 3, common.RATE):
             raise ValueError("the roll render must contain four dry strings")
-        frames = stream.readframes(stream.getnframes())
+        return stream.readframes(stream.getnframes())
+
+
+def string_samples(frames: bytes, string: int, start: float, end: float) -> list[int]:
+    first = round(start * common.RATE)
+    last = round(end * common.RATE)
+    offset = 3 * (string - 1)
+    return [int.from_bytes(frames[i:i + 3], "little", signed=True)
+            for i in range(first * 12 + offset, last * 12 + offset, 12)]
+
+
+def check_chord_rolls(options: argparse.Namespace, root: Path) -> None:
+    frames = render_strings(options, root, 1, 8)
     tempo = playback.parse_tempo(options.performance)
     for label, string, midi, first, last in (
             ("rolled open E", 4, 76, 3.75, 4.35),
             ("rolled F4 on D", 2, 65, 6.46, 6.66),
             ("rolled D4 on G", 1, 62, 14.38, 14.69),
             ("rolled F5", 4, 77, 17.53, 17.95)):
-        start = round(playback.seconds_at(first, tempo) * common.RATE)
-        end = round(playback.seconds_at(last, tempo) * common.RATE)
-        offset = 3 * (string - 1)
-        samples = [int.from_bytes(frames[i:i + 3], "little", signed=True)
-                   for i in range(start * 12 + offset, end * 12 + offset, 12)]
+        samples = string_samples(frames, string, playback.seconds_at(first, tempo),
+                                 playback.seconds_at(last, tempo))
         check_octave(samples, label, 440.0 * 2.0 ** ((midi - 69) / 12.0))
+
+
+def check_stopped_g_attack(options: argparse.Namespace, root: Path) -> None:
+    frames = render_strings(options, root, 132, 143)
+    tempo = playback.parse_tempo(options.performance)
+    bars, strokes = playback.parse_score(options.score)
+    origin = playback.seconds_at(playback.active_stroke(strokes, bars[132]).start, tempo)
+    start = playback.seconds_at(bars[135], tempo) - origin
+    samples = string_samples(frames, 1, start + 0.116, start + 0.376)
+    pitch = 440.0 * 2.0 ** (-10.0 / 12.0)
+    frame = round(0.04 * common.RATE)
+    fundamental = 0.0
+    upper = 0.0
+    for first in range(0, len(samples) - frame + 1, frame // 4):
+        powers = harmonic_powers(samples[first:first + frame], pitch, 16)
+        fundamental += powers[0]
+        upper += sum(powers[7:])
+    if fundamental <= 0 or upper <= 0:
+        raise ValueError("the bowed B3 attack is silent")
+    ratio = 10.0 * math.log10(upper / fundamental)
+    print(f"bar 135 B3, upper partials relative to fundamental {ratio:.2f} dB")
+    if ratio > 0.0:
+        raise ValueError("upper partials take over the bowed B3 attack")
+    reattack = playback.seconds_at(417.0, tempo) - origin
+    samples = string_samples(frames, 1, reattack + 0.73, reattack + 0.97)
+    check_octave(samples, "repeated A3 on G", 220.0)
+
+
+def check_open_returns(options: argparse.Namespace, root: Path) -> None:
+    frames = render_strings(options, root, 184, 193)
+    tempo = playback.parse_tempo(options.performance)
+    bars, strokes = playback.parse_score(options.score)
+    origin = playback.seconds_at(playback.active_stroke(strokes, bars[184]).start, tempo)
+    first = playback.seconds_at(555.72, tempo) - origin
+    last = playback.seconds_at(556.43, tempo) - origin
+    check_octave(string_samples(frames, 3, first, last), "returning open A", 440.0)
+    # Check the E sustain after the roll and the bow's settling time.
+    first = playback.seconds_at(571.0, tempo) - origin
+    last = playback.seconds_at(571.40, tempo) - origin
+    check_octave(string_samples(frames, 4, first, last), "returning open E", 659.25511382574)
+
+
+def check_stopped_e_return(options: argparse.Namespace, root: Path) -> None:
+    tempo = playback.parse_tempo(options.performance)
+    bars, strokes = playback.parse_score(options.score)
+    for start_bar, end_bar, notes in (
+            (187, 190, (("first rolled F sharp 5", 564.75, 565.20),)),
+            (189, 192, (("later rolled F sharp 5", 569.53, 569.90),)),
+            (183, 192, (("first short F sharp 5", 565.77, 565.99),
+                        ("second short F sharp 5", 568.80, 568.98)))):
+        frames = render_strings(options, root, start_bar, end_bar)
+        origin = playback.seconds_at(
+            playback.active_stroke(strokes, bars[start_bar]).start, tempo)
+        for label, first, last in notes:
+            start = playback.seconds_at(first, tempo) - origin
+            end = playback.seconds_at(last, tempo) - origin
+            check_octave(string_samples(frames, 4, start, end), label, 739.98884542327)
 
 
 def check_octave(samples: list[int], label: str, wanted: float) -> None:
@@ -198,6 +266,9 @@ def main() -> int:
             entry_rms = common.rms(samples, entry)
             late_rms = common.rms(samples, late)
             check_chord_rolls(options, root)
+            check_stopped_g_attack(options, root)
+            check_open_returns(options, root)
+            check_stopped_e_return(options, root)
         entry_deficit = 20.0 * math.log10(before_rms / entry_rms)
         # The rail can settle after the bow change even with flat commands.
         swell = 20.0 * math.log10(late_rms / entry_rms)

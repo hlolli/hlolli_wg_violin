@@ -5687,6 +5687,33 @@ static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string,
     string->bow_requested_force -=
         near_bridge * contact * attack * below_overload * excess;
   }
+  const double stop = string->finger_target_position;
+  const int32_t open_string = stop <= WG_VIOLIN_FINGER_STOP_EPSILON;
+  const int32_t firm_shallow_e = string->string_index == 3U &&
+      stop > 0.065 && stop < 0.151 && string->gesture_force_target > 0.689;
+  if (string->string_index >= 2U && beta < 0.116 &&
+      contact_age < 0.066 && string->coupling_source_mask != 0U &&
+      ((open_string && string->gesture_force_target > 0.65 && velocity > 0.421) ||
+       (firm_shallow_e && velocity > 0.4)) &&
+      string->release_wave_start != UINT64_MAX &&
+      (double)(string->wave_samples - string->release_wave_start) <
+          (1.0 + contact_age) * sample_rate &&
+      wg_violin_can_recover_bow_pressure(string)) {
+    const double near_bridge = 1.0 - wg_violin_smooth_step((beta - 0.10) / 0.016);
+    const double contact = wg_violin_smooth_step((string->bow_contact - 0.37) / 0.14);
+    const double attack = 1.0 - wg_violin_smooth_step(
+        (contact_age - 0.014) / (0.066 - 0.014));
+    double return_fraction = open_string ? 0.71 : 0.60;
+    if (!open_string && string->gesture_force_target > 0.745 &&
+        (double)(string->wave_samples - string->release_wave_start) <
+            (0.32 + contact_age) * sample_rate) {
+      const double faster = wg_violin_smooth_step((velocity - 0.480) / 0.009);
+      return_fraction = 0.48 + (0.53 - 0.48) * faster;
+    }
+    const double return_limit = return_fraction * solver_limit;
+    const double excess = fmax(0.0, string->bow_requested_force - return_limit);
+    string->bow_requested_force -= near_bridge * contact * attack * excess;
+  }
   const double short_e = string->string_index == 3U &&
       string->finger_target_position > 0.410
       ? wg_violin_smooth_step((string->finger_target_position - 0.410) / 0.029)
@@ -5715,21 +5742,41 @@ static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string,
         partial * wg_violin_smooth_step((load - 0.50) / 0.25),
         short_e * wg_violin_smooth_step((string->bow_contact - 0.45) / 0.16) *
             wg_violin_smooth_step((load - 0.4) / 0.3));
-    const double pressure_boost = string->string_index == 1U &&
-        string->finger_target_position <= WG_VIOLIN_FINGER_STOP_EPSILON
-        ? 0.4 + (2.6 - 0.4) * wg_violin_smooth_step(
-            (fabs(string->bow_speed) - 0.19) / 0.14)
-        : 2.6;
+    double pressure_boost = 2.6;
+    if (string->string_index == 0U &&
+        string->finger_target_position > 0.065 &&
+        string->finger_target_position < 0.153 &&
+        string->gesture_force_target < 0.46 &&
+        string->bow_pressure_contact_age < 0.25) {
+      pressure_boost = 0.9;
+    } else if (string->string_index == 1U &&
+               string->finger_target_position <= WG_VIOLIN_FINGER_STOP_EPSILON) {
+      pressure_boost = 0.4 + (2.6 - 0.4) * wg_violin_smooth_step(
+          (fabs(string->bow_speed) - 0.19) / 0.14);
+    }
     const double raised = fmax(requested_force,
         fmin(requested_force * (1.0 + pressure_boost * mix),
              0.92 * string->bow_max_force));
     const double relaxed = requested_force *
         (1.0 - (0.65 + (0.8 - 0.65) * short_e) * mix);
-    if (string->bow_pressure_repeat &&
+    const int32_t third_cycle_slip = string->string_index == 0U &&
+        string->finger_target_position > 0.16 &&
+        string->finger_target_position < 0.25 &&
+        string->bow_contact > 0.35 && string->bow_contact < 0.65 &&
+        string->bow_previous_slip_interval > 0.30 &&
+        string->bow_previous_slip_interval < 0.40;
+    const int32_t half_cycle_repeat = string->bow_pressure_repeat &&
         string->bow_previous_slip_interval > 0.42 &&
-        string->bow_previous_slip_interval < 0.57) {
+        string->bow_previous_slip_interval < 0.57;
+    if (half_cycle_repeat && firm_shallow_e && beta < 0.116 &&
+        velocity > 0.45 &&
+        string->coupling_source_mask != 0U) {
+      const double limit = fmax(string->bow_min_force, 0.42 * solver_limit);
+      string->bow_requested_force -= mix * fmax(0.0, requested_force - limit);
+    } else if (third_cycle_slip || half_cycle_repeat) {
       /* Hold through the early return so the next slip can wait a full cycle. */
-      const double phase = string->bow_slip_interval;
+      const double phase = (third_cycle_slip ? 1.45 : 1.0) *
+          string->bow_slip_interval;
       const double hold = wg_violin_smooth_step((phase - 0.30) / 0.14) *
           (1.0 - wg_violin_smooth_step((phase - 0.57) / 0.10));
       const double hold_force = fmax(requested_force,

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Ease firm bow reattacks after a short lift on shallow E-string stops.
+- Ease repeated bow pressure pulses on firm shallow E-string stops.
+- Ease fast, firm bow returns near the bridge on open A and E.
+- Ease fast bow returns on shallow E-string stops.
+- Time the bow pressure pulse for earlier slips on stopped G strings.
+- Use a gentler recovery pulse on lightly bowed G-string stops near the nut.
 - Ease firm bow returns on open E when other strings drive the bridge.
 - Time repeat pressure pulses to help bowed strings leave an octave lock.
 - Support partial bow contact on D, A, and E during repeated slips.

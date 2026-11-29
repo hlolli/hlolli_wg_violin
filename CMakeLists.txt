@@ -762,7 +762,7 @@ if(HLOLLI_WG_VIOLIN_BUILD_TESTS)
                 "${CMAKE_CURRENT_LIST_DIR}/examples/bach_chaconne_performance.inc")
       set_tests_properties(hlolli_wg_violin.bach_contact PROPERTIES
         LABELS "demo;gesture;bow;continuity"
-        TIMEOUT 30)
+        TIMEOUT 60)
 
       add_test(NAME hlolli_wg_violin.caprice24_score
         COMMAND "${Python3_EXECUTABLE}"
