@@ -49,6 +49,13 @@ instr Voice
   outs aLeft, aRight
 endin
 
+instr PartialContact
+  kGate linseg 0.37, 0.43, 0.37, 0.020, 0, 0.140, 0
+  aLeft, aRight hlolli_wg_violin \
+      kGate, 1174.65907166963, 0.81, p5, p6, 0, 0, 1, 0, 0, 4, p4
+  outs aLeft, aRight
+endin
+
 instr Attack
   iRamp = p11
   kFrequency init p6
@@ -334,6 +341,10 @@ instr ScheduleTest
     event_i "i", "SlowOpenDResonance", 0, 1.40, giViolin
   elseif $TEST_CASE == 13 then
     event_i "i", "QuietStoppedE", 0, 0.30, giViolin
+  elseif $TEST_CASE == 14 then
+    event_i "i", "PartialContact", 0, 0.59, giViolin, 0.58, 0.16
+    event_i "i", "PartialContact", 0.64, 0.59, giViolin, -0.42, 0.12
+    event_i "i", "BowProbe", 1.20, 0.001, giViolin, 4, 1
   endif
 endin
 

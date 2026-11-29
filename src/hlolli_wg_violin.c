@@ -5655,6 +5655,18 @@ static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string)
   const double solver_limit = 2.0 * string->characteristic_impedance *
       WG_VIOLIN_FRICTION_MAX_SPEED / static_mu;
   string->bow_requested_force = requested * string->bow_contact;
+  const double short_e = string->string_index == 3U &&
+      string->finger_target_position > 0.410
+      ? wg_violin_smooth_step((string->finger_target_position - 0.410) / 0.029)
+      : 0.0;
+  if (short_e > 0.0 && string->bow_pressure_contact_age < 0.057 &&
+      wg_violin_can_recover_bow_pressure(string)) {
+    const double attack = 1.0 - wg_violin_smooth_step(
+        (string->bow_pressure_contact_age - 0.012) / 0.045);
+    const double loaded = wg_violin_smooth_step(
+        (string->bow_requested_force / solver_limit - 0.40) / 0.25);
+    string->bow_requested_force *= 1.0 - 0.28 * short_e * attack * loaded;
+  }
   if (string->bow_pressure_pulse_remaining > 0.0 &&
       wg_violin_can_recover_bow_pressure(string)) {
     const double remaining = string->bow_pressure_pulse_remaining;
@@ -5666,8 +5678,11 @@ static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string)
     const double partial =
         wg_violin_smooth_step((string->bow_contact - 0.64) / 0.07) *
         (1.0 - wg_violin_smooth_step((string->bow_contact - 0.80) / 0.15));
-    const double unload = partial * wg_violin_smooth_step(
-        (requested_force / solver_limit - 0.50) / 0.25);
+    const double load = requested_force / solver_limit;
+    const double unload = fmax(
+        partial * wg_violin_smooth_step((load - 0.50) / 0.25),
+        short_e * wg_violin_smooth_step((string->bow_contact - 0.45) / 0.16) *
+            wg_violin_smooth_step((load - 0.4) / 0.3));
     const double pressure_boost = string->string_index == 1U &&
         string->finger_target_position <= WG_VIOLIN_FINGER_STOP_EPSILON
         ? 0.4 + (2.6 - 0.4) * wg_violin_smooth_step(
@@ -5676,7 +5691,8 @@ static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string)
     const double raised = fmax(requested_force,
         fmin(requested_force * (1.0 + pressure_boost * mix),
              0.92 * string->bow_max_force));
-    const double relaxed = requested_force * (1.0 - 0.65 * mix);
+    const double relaxed = requested_force *
+        (1.0 - (0.65 + (0.8 - 0.65) * short_e) * mix);
     string->bow_requested_force = raised + unload * (relaxed - raised);
   }
   string->bow_effective_force = fmin(
@@ -6338,6 +6354,20 @@ static double wg_violin_waveguide_step(WG_VIOLIN_STRING_STATE *string,
         ? string->bow_lift_smoothing : string->bow_contact_release_smoothing;
 
     wg_violin_gesture_tick(string, sample_rate);
+    if (string->bow_pressure_pulse_remaining > 0.0 &&
+        string->string_index != 0U &&
+        string->bow_contact_target > 0.24 && string->bow_contact_target < 0.50 &&
+        wg_violin_can_recover_bow_pressure(string)) {
+      const double remaining = string->bow_pressure_pulse_remaining;
+      const double elapsed = WG_VIOLIN_BOW_PRESSURE_PULSE_SECONDS - remaining;
+      const double partial = wg_violin_smooth_step(
+          (string->bow_contact_target - 0.24) / 0.12);
+      const double support = wg_violin_smooth_step(elapsed / 0.006) *
+          wg_violin_smooth_step(remaining / 0.010) * partial;
+      const double contact_floor = fmin(0.50, 1.55 * string->bow_contact_target);
+      string->bow_contact_target += support *
+          (contact_floor - string->bow_contact_target);
+    }
     string->bow_speed = wg_violin_smooth(
         string->bow_speed, string->bow_speed_target,
         string->bow_speed_smoothing);

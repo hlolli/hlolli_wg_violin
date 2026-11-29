@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Support partial bow contact on D, A, and E during repeated slips.
+- Ease the start of firm bows on short stopped E strings.
+- Ease bow pressure during repeated slips on short stopped E strings.
 - Restore the G♯4 attack in Caprice No. 24 with a slower bow start and a brief force increase.
 - Share bow direction and ease D and E string contact in Caprice No. 24 chords.
 - Bring out the A5 fundamental after the E string rests open.

@@ -82,7 +82,11 @@ When ordinary arco or détaché settles into regular extra slips, a 34 ms
 pressure pulse helps the string return to one slip per cycle. The pulse eases
 in and out over 12 ms. During firm partial contact it can ease pressure if
 the bow is close to the solver's force limit. On the open D string, the pulse
-adds less force at slow bow speeds. It leaves the travelling waves in place.
+adds less force at slow bow speeds. A firm stroke on a short stopped E string
+can ease pressure farther during this pulse. The bow also takes less load
+at first contact on these short stops. Both changes leave the travelling
+waves in place. On D, A, and E the pulse can also raise partial contact
+toward 0.50. The support fades as the bow lifts.
 A slow, settled stroke on a stopped G or D string can use more pressure when
 the finger end reflects less than the bridge. The added pressure tapers out
 as the bow moves faster and stays below the normal force limit.

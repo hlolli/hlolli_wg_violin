@@ -380,6 +380,28 @@ def check_octave_recovery(
             "(odd power {:.6g}, even power {:.6g})".format(label, odd, even))
 
 
+def check_partial_contact_recovery(
+    failures: List[str], csound: Path, module: Path, csd: Path,
+) -> None:
+    label = "stopped E recovery at partial contact"
+    definitions = {"TEST_CASE": 14, "TEST_END": 1.24}
+    with tempfile.TemporaryDirectory(prefix="hlolli-bow-partial-") as folder:
+        rendered = render(
+            failures, label, csound, module, csd, definitions,
+            Path(folder) / "partial.wav")
+    if rendered is None:
+        return
+    steady = rendered[0][int(0.82 * SAMPLE_RATE):int(1.04 * SAMPLE_RATE)]
+    frequency, periodicity = period_metrics(steady, 1174.65907166963)
+    powers = harmonic_powers(steady, frequency, 8)
+    if periodicity < 0.8 or sum(powers[::2]) <= 0.5 * sum(powers[1::2]):
+        failures.append("{} missed the fundamental".format(label))
+
+    bow, _ = run_case(failures, label, csound, module, csd, definitions, (1,), ())
+    if 1 in bow and bow_value(bow[1], "contact") > 1.0e-7:
+        failures.append("{} retained contact after lift".format(label))
+
+
 def check_slow_open_d_attack(
     failures: List[str], csound: Path, module: Path, csd: Path,
 ) -> None:
@@ -989,6 +1011,8 @@ def main() -> int:
         check_recovery(
             failures, arguments.csound, arguments.module, arguments.csd)
         check_octave_recovery(
+            failures, arguments.csound, arguments.module, arguments.csd)
+        check_partial_contact_recovery(
             failures, arguments.csound, arguments.module, arguments.csd)
         check_slow_open_d_attack(
             failures, arguments.csound, arguments.module, arguments.csd)
