@@ -208,6 +208,10 @@ instr CapriceNote
   if iStartsSlurLink != 0 && iArticulation == 0 then
     iDirection = giBowDirection[iString]
   endif
+  ; Keep the open E and later G-sharp on the same stroke as their chord.
+  if iGestureId == 939 || iGestureId == 976 || iGestureId == 984 then
+    iDirection = 1
+  endif
   giBowDirection[iString] = iDirection
   iSpeed = iDirection * (0.28 + 0.56 * iDynamic)
   iPosition = 0.12
@@ -258,6 +262,27 @@ instr CapriceNote
     iTriggerLevel = 0.36 + 0.64 * iDynamic
   endif
 
+  kBowContact = 1
+  ; Ease the D and E contacts on the repeated chord with an F-sharp bass.
+  if iGestureId == 940 || iGestureId == 980 then
+    kBowContact linseg 1, 0.035, 1, 0.075, 0, p3, 0
+  elseif iGestureId == 939 || iGestureId == 982 then
+    kBowContact linseg 0.22, 0.018, 0.22, 0.055, 0, p3, 0
+    iForce *= 0.60
+  endif
+
+  ; Let the G-sharp and B start with a slower shared bow stroke.
+  kAttackSpeed = 1
+  if iGestureId == 983 || iGestureId == 984 then
+    kAttackSpeed linseg 0.84, 0.012, 0.84, 0.040, 1, p3, 1
+  endif
+
+  ; Give the D string more force while the G-sharp takes hold.
+  kAttackForce = 1
+  if iGestureId == 984 then
+    kAttackForce linseg 1.12, 0.012, 1.12, 0.04, 1, p3, 1
+  endif
+
   ; The generated events already expand the two printed finale trills.
   kFrequency init cpsmidinn(iMidi)
 
@@ -265,10 +290,10 @@ instr CapriceNote
   giPriorEndBeat[iString] = p2 + p3
   giPriorSlur[iString] = iSlur
   if gkGestureId[iString] == iGestureId then
-    gkTrigger[iString] = min(1.20, iTriggerLevel * kModelGate)
+    gkTrigger[iString] = min(1.20, iTriggerLevel * kModelGate * kBowContact)
     gkFrequency[iString] = kFrequency
-    gkForce[iString] = iForce
-    gkSpeed[iString] = iSpeed
+    gkForce[iString] = iForce * kAttackForce
+    gkSpeed[iString] = iSpeed * kAttackSpeed
     gkPosition[iString] = iPosition
     gkVibratoDepth[iString] = iVibratoDepth
     gkVibratoRate[iString] = iVibratoRate

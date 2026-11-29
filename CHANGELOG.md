@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore the G♯4 attack in Caprice No. 24 with a slower bow start and a brief force increase.
+- Share bow direction and ease D and E string contact in Caprice No. 24 chords.
 - Bring out the A5 fundamental after the E string rests open.
 - Strengthen the A5 fundamental through the stopped E string’s drive at 878 Hz.
 - Keep more bow contact on quick rising détaché reattacks on the E string.
