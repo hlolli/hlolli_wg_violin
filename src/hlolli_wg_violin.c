@@ -767,6 +767,8 @@ typedef struct {
   double bow_pressure_contact_age;
   double bow_pressure_pulse_remaining;
   double bow_pressure_cooldown;
+  uint64_t bow_last_pressure_pulse;
+  int32_t bow_pressure_repeat;
   uint32_t bow_short_slip_intervals;
   int32_t bow_slip_active;
   uint32_t bow_state;
@@ -2389,6 +2391,8 @@ static void wg_violin_reset_bow_pressure(WG_VIOLIN_STRING_STATE *string)
   string->bow_pressure_contact_age = 0.0;
   string->bow_pressure_pulse_remaining = 0.0;
   string->bow_pressure_cooldown = 0.0;
+  string->bow_last_pressure_pulse = 0U;
+  string->bow_pressure_repeat = 0;
   string->bow_short_slip_intervals = 0U;
   string->bow_slip_active = 0;
 }
@@ -5564,11 +5568,16 @@ static void wg_violin_track_bow_slips(
       string->bow_pressure_cooldown <= 0.0) {
     string->bow_pressure_pulse_remaining = WG_VIOLIN_BOW_PRESSURE_PULSE_SECONDS;
     string->bow_pressure_cooldown = 0.045;
+    string->bow_pressure_repeat = string->bow_last_pressure_pulse != 0U &&
+        (double)(string->wave_samples - string->bow_last_pressure_pulse) <
+            0.100 * sample_rate;
+    string->bow_last_pressure_pulse = string->wave_samples;
     string->bow_short_slip_intervals = 0U;
   }
 }
 
-static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string)
+static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string,
+                                   double sample_rate)
 {
   const WG_VIOLIN_PROFILE *profile = wg_violin_bound_profile(string);
   const WG_VIOLIN_BOW_FORCE_MAP_PROFILE *force_map =
@@ -5655,6 +5664,29 @@ static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string)
   const double solver_limit = 2.0 * string->characteristic_impedance *
       WG_VIOLIN_FRICTION_MAX_SPEED / static_mu;
   string->bow_requested_force = requested * string->bow_contact;
+  /* A ringing string can catch at twice the slip rate when the bow returns. */
+  const double contact_age = string->bow_pressure_contact_age;
+  const double restart_limit = 0.52 * solver_limit;
+  if (string->string_index == 3U && beta < 0.12 &&
+      string->bow_contact > 0.45 && contact_age < 0.055 &&
+      string->bow_requested_force > restart_limit &&
+      string->coupling_source_mask != 0U &&
+      string->finger_target_position <= WG_VIOLIN_FINGER_STOP_EPSILON &&
+      string->release_wave_start != UINT64_MAX &&
+      (double)(string->wave_samples - string->release_wave_start) <
+          (0.85 + contact_age) * sample_rate &&
+      wg_violin_can_recover_bow_pressure(string)) {
+    const double near_bridge = 1.0 - wg_violin_smooth_step((beta - 0.10) / 0.02);
+    const double contact = wg_violin_smooth_step(
+        (string->bow_contact - 0.45) / 0.16);
+    const double attack = 1.0 - wg_violin_smooth_step(
+        (contact_age - 0.012) / 0.043);
+    const double excess = string->bow_requested_force - restart_limit;
+    const double below_overload = 1.0 - wg_violin_smooth_step(
+        (string->bow_requested_force / solver_limit - 0.98) / 0.06);
+    string->bow_requested_force -=
+        near_bridge * contact * attack * below_overload * excess;
+  }
   const double short_e = string->string_index == 3U &&
       string->finger_target_position > 0.410
       ? wg_violin_smooth_step((string->finger_target_position - 0.410) / 0.029)
@@ -5693,7 +5725,20 @@ static void wg_violin_map_bow_force(WG_VIOLIN_STRING_STATE *string)
              0.92 * string->bow_max_force));
     const double relaxed = requested_force *
         (1.0 - (0.65 + (0.8 - 0.65) * short_e) * mix);
-    string->bow_requested_force = raised + unload * (relaxed - raised);
+    if (string->bow_pressure_repeat &&
+        string->bow_previous_slip_interval > 0.42 &&
+        string->bow_previous_slip_interval < 0.57) {
+      /* Hold through the early return so the next slip can wait a full cycle. */
+      const double phase = string->bow_slip_interval;
+      const double hold = wg_violin_smooth_step((phase - 0.30) / 0.14) *
+          (1.0 - wg_violin_smooth_step((phase - 0.57) / 0.10));
+      const double hold_force = fmax(requested_force,
+          fmin(0.96 * solver_limit, 3.4 * requested_force));
+      string->bow_requested_force = requested_force + mix * hold *
+          (hold_force - requested_force);
+    } else {
+      string->bow_requested_force = raised + unload * (relaxed - raised);
+    }
   }
   string->bow_effective_force = fmin(
       string->bow_requested_force, solver_limit);
@@ -5927,7 +5972,7 @@ static double wg_violin_bow_tick(WG_VIOLIN_STRING_STATE *string,
     return 0.0;
   }
 
-  wg_violin_map_bow_force(string);
+  wg_violin_map_bow_force(string, sample_rate);
   capped = string->bow_effective_force + 1.0e-12 <
       string->bow_requested_force;
   free_relative = string->hair_effective_speed - free_velocity;

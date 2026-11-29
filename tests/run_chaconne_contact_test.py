@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check physical contact through the opening dotted-note bow change."""
+"""Check physical contact through the opening bow change and chord roll."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import run_chaconne_sustain_test as common
+from run_bow_test import harmonic_powers, period_metrics
 import play_bach_chaconne as playback
 
 
@@ -40,12 +41,12 @@ def verify_opening_pair(score: Path) -> None:
 
 
 def short_window(
-    score: Path, performance: Path,
+    score: Path, performance: Path, end_bar: int = 2,
 ) -> tuple[str, tuple[float, float], tuple[float, float], tuple[float, float]]:
     bars, strokes = playback.parse_score(score)
     tempo = playback.parse_tempo(performance)
     start = playback.active_stroke(strokes, bars[1]).start
-    end = bars[2]
+    end = bars[end_bar]
     text = playback.render_performance(score, tempo, start, bars[1])
     lines = []
     for line in text.splitlines():
@@ -69,7 +70,7 @@ def short_window(
             bounds(1.50, 1.60), bounds(1.80, 1.98))
 
 
-def trace_score(source: Path, destination: Path) -> None:
+def trace_score(source: Path, destination: Path, separate_strings: bool = False) -> None:
     text = re.sub(r'#include "([^"]+)"',
                   lambda match: f'#include "{(source.parent / match[1]).as_posix()}"',
                   source.read_text(encoding="utf-8"))
@@ -81,8 +82,23 @@ def trace_score(source: Path, destination: Path) -> None:
         ksmps / sr, timeinsts(), kStrokeTrigger, kForce, kSpeed
   endif
 """
-    destination.write_text(text.replace(voice, trace + voice),
-                           encoding="utf-8")
+    if separate_strings:
+        # Change the output mix while keeping bridge feedback between strings.
+        replacements = (
+            ("nchnls = 2", "nchnls = 4"),
+            ("gaAudible init 0", "gaAudible init 0\ngaStems[] init 5"),
+            ("  iDirectWeight =", "  gaStems[iString] = aRight\n  iDirectWeight ="),
+            ("  outs gaAudible * tanh(aLeft * 0.90), \\\n"
+             "      gaAudible * tanh(aRight * 0.90)",
+             "  outq gaStems[1], gaStems[2], gaStems[3], gaStems[4]"),
+        )
+        for before, after in replacements:
+            if text.count(before) != 1:
+                raise ValueError("cannot separate the four Chaconne strings")
+            text = text.replace(before, after)
+    else:
+        text = text.replace(voice, trace + voice)
+    destination.write_text(text, encoding="utf-8")
 
 
 def check_controls(log: str, start: float, end: float) -> None:
@@ -102,6 +118,51 @@ def check_controls(log: str, start: float, end: float) -> None:
         values = [row[index] for row in rows]
         if max(values) - min(values) > 1e-8:
             raise ValueError(f"the dotted short changes its commanded {control}")
+
+
+def check_chord_rolls(options: argparse.Namespace, root: Path) -> None:
+    include = root / "roll.inc"
+    text, _, _, _ = short_window(options.score, options.performance, end_bar=8)
+    include.write_text(text, encoding="utf-8")
+    csd = root / "roll.csd"
+    trace_score(options.csd.resolve(), csd, separate_strings=True)
+    output = root / "roll.wav"
+    common.render(options.csound.resolve(), options.module.resolve(), csd,
+                  include, output, ("BODY_LEVEL=0",))
+    with wave.open(str(output), "rb") as stream:
+        if (stream.getnchannels(), stream.getsampwidth(),
+                stream.getframerate()) != (4, 3, common.RATE):
+            raise ValueError("the roll render must contain four dry strings")
+        frames = stream.readframes(stream.getnframes())
+    tempo = playback.parse_tempo(options.performance)
+    for label, string, midi, first, last in (
+            ("rolled open E", 4, 76, 3.75, 4.35),
+            ("rolled F4 on D", 2, 65, 6.46, 6.66),
+            ("rolled D4 on G", 1, 62, 14.38, 14.69),
+            ("rolled F5", 4, 77, 17.53, 17.95)):
+        start = round(playback.seconds_at(first, tempo) * common.RATE)
+        end = round(playback.seconds_at(last, tempo) * common.RATE)
+        offset = 3 * (string - 1)
+        samples = [int.from_bytes(frames[i:i + 3], "little", signed=True)
+                   for i in range(start * 12 + offset, end * 12 + offset, 12)]
+        check_octave(samples, label, 440.0 * 2.0 ** ((midi - 69) / 12.0))
+
+
+def check_octave(samples: list[int], label: str, wanted: float) -> None:
+    frame = round(0.06 * common.RATE)
+    ratios = []
+    for first in range(0, len(samples) - frame + 1, frame):
+        segment = samples[first:first + frame]
+        pitch, periodicity = period_metrics(segment, wanted)
+        powers = harmonic_powers(segment, pitch, 8)
+        odd, even = sum(powers[::2]), sum(powers[1::2])
+        if odd <= 0 or even <= 0 or periodicity < 0.8:
+            raise ValueError(f"{label} does not sustain a stable pitch")
+        ratios.append(10.0 * math.log10(even / odd))
+    peak = max(ratios)
+    print(f"{label}, strongest even-to-odd harmonic ratio {peak:.2f} dB")
+    if peak > 8.0:
+        raise ValueError(f"{label} locks an octave above the written note")
 
 
 def main() -> int:
@@ -136,6 +197,7 @@ def main() -> int:
             before_rms = common.rms(samples, before)
             entry_rms = common.rms(samples, entry)
             late_rms = common.rms(samples, late)
+            check_chord_rolls(options, root)
         entry_deficit = 20.0 * math.log10(before_rms / entry_rms)
         # The rail can settle after the bow change even with flat commands.
         swell = 20.0 * math.log10(late_rms / entry_rms)

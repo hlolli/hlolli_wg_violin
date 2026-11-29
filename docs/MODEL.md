@@ -78,6 +78,10 @@ of the smoothed bow speed.
 Arco and détaché bursts pass through a 6.5 kHz one-pole filter before they
 excite the string. For ordinary arco and détaché notes the burst grows with
 slip speed at the start of contact or at bow reversal.
+When other strings are driving the bridge, a firm arco or détaché stroke
+near the bridge takes less pressure on the open E string after a short lift.
+The cap eases out by 55 ms of contact so the returning bow can settle into
+one slip per cycle. The cap gives way near the solver's force limit.
 When ordinary arco or détaché settles into regular extra slips, a 34 ms
 pressure pulse helps the string return to one slip per cycle. The pulse eases
 in and out over 12 ms. During firm partial contact it can ease pressure if
@@ -87,6 +91,9 @@ can ease pressure farther during this pulse. The bow also takes less load
 at first contact on these short stops. Both changes leave the travelling
 waves in place. On D, A, and E the pulse can also raise partial contact
 toward 0.50. The support fades as the bow lifts.
+If recovery repeats within 100 ms and the string is slipping about halfway
+through each cycle, the bow adds pressure around the early slip. That gives
+the travelling wave time to return for one slip per cycle.
 A slow, settled stroke on a stopped G or D string can use more pressure when
 the finger end reflects less than the bridge. The added pressure tapers out
 as the bow moves faster and stays below the normal force limit.

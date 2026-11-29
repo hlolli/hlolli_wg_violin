@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ease firm bow returns on open E when other strings drive the bridge.
+- Time repeat pressure pulses to help bowed strings leave an octave lock.
 - Support partial bow contact on D, A, and E during repeated slips.
 - Ease the start of firm bows on short stopped E strings.
 - Ease bow pressure during repeated slips on short stopped E strings.
